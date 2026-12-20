@@ -13,5 +13,5 @@ const char* furi_hal_version_get_firmware_version(void) {
 }
 
 int furi_hal_version_get_api(void) {
-    return 1;
+    return 2; /* docs/PROTOCOL.md */
 }

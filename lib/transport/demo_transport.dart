@@ -27,6 +27,15 @@ class DemoTransport implements FoxTransport {
   int _vid = 0;
   int _battery = 87;
   int _band = 1;
+  int _inputSeq = 0; // the number given to the last gui.event
+  int _inputDone = 0; // the last one handled, sent with every view as "in"
+  int _viewsSent = 0;
+
+  /// What the app last asked for with [setFastLink]; null before it asked.
+  bool? fastLink;
+
+  /// Entries in one `storage.list` answer, as in the firmware.
+  static const int _listPage = 64;
 
   static const List<Map<String, Object?>> _apps = <Map<String, Object?>>[
     <String, Object?>{'id': 'subghz', 'name': 'Sub-GHz', 'cat': 'main', 'icon': 'subghz', 'order': 10},
@@ -80,6 +89,11 @@ class DemoTransport implements FoxTransport {
   }
 
   @override
+  Future<void> setFastLink(bool fast) async {
+    fastLink = fast;
+  }
+
+  @override
   Future<void> close() async {
     if (_closed.isCompleted) {
       return;
@@ -114,7 +128,7 @@ class DemoTransport implements FoxTransport {
         'name': 'Fox One',
         'target': 'demo',
         'fw': '0.1.0',
-        'api': 1,
+        'api': 2,
         'sd': true,
         'batt': <String, Object?>{'pct': _battery, 'mv': 3500 + _battery * 7, 'chg': false},
       });
@@ -139,24 +153,51 @@ class DemoTransport implements FoxTransport {
       _reply(id);
       _show();
     } else if (command == 'gui.event') {
-      _reply(id);
-      if (message['vid'] == _vid && _stack.isNotEmpty) {
+      // As the firmware's gui service: refused at once when it cannot apply,
+      // otherwise numbered, and the views sent after it carry the number.
+      if (_app == null || _stack.isEmpty) {
+        _fail(id, 'no app');
+      } else if (message['vid'] != _vid) {
+        _fail(id, 'stale view');
+      } else {
+        final int seq = ++_inputSeq;
+        _reply(id, <String, Object?>{'seq': seq});
+        _inputDone = seq;
+        final int before = _viewsSent;
         _onGuiEvent(message);
+        if (_viewsSent == before) {
+          _show(); // nothing changed on screen: still say the input is done
+        }
       }
     } else if (command == 'storage.list') {
-      final Object? path = message['path'];
-      final String key = path is String && path.length > 1 && path.endsWith('/')
-          ? path.substring(0, path.length - 1)
-          : (path is String ? path : '');
-      final List<Map<String, Object?>>? entries = _storage[key];
+      final String? key = _storageKey(message['path']);
+      final List<Map<String, Object?>>? entries = key == null ? null : _storage[key];
       if (entries == null) {
-        _fail(id, 'no such path');
+        _fail(id, 'not found');
       } else {
-        _reply(id, <String, Object?>{'entries': entries});
+        final Object? from = message['from'];
+        final int start = from is int ? from.clamp(0, entries.length) : 0;
+        final int end = min(start + _listPage, entries.length);
+        _reply(id, <String, Object?>{'entries': entries.sublist(start, end), 'more': end < entries.length});
       }
     } else {
       _fail(id, 'unknown command');
     }
+  }
+
+  /// The firmware's paths: "/" is the card, and "/ext" names it too.
+  static String? _storageKey(Object? path) {
+    if (path is! String || !path.startsWith('/') || path.contains('..')) {
+      return null;
+    }
+    String key = path;
+    while (key.length > 1 && key.endsWith('/')) {
+      key = key.substring(0, key.length - 1);
+    }
+    if (key == '/ext' || key.startsWith('/ext/')) {
+      return key;
+    }
+    return key == '/' ? '/ext' : '/ext$key';
   }
 
   // ---- a very small "loader" and "gui"
@@ -175,7 +216,8 @@ class DemoTransport implements FoxTransport {
     _liveTimer?.cancel();
     _stack.clear();
     _app = null;
-    _emit(<String, Object?>{'evt': 'gui.view', 'app': app, 'vid': ++_vid, 'view': null});
+    _viewsSent += 1;
+    _emit(<String, Object?>{'evt': 'gui.view', 'app': app, 'vid': ++_vid, 'in': _inputDone, 'view': null});
     _emit(<String, Object?>{'evt': 'app.state', 'app': app, 'running': false});
   }
 
@@ -207,7 +249,8 @@ class DemoTransport implements FoxTransport {
     if (app == null || _stack.isEmpty) {
       return;
     }
-    _emit(<String, Object?>{'evt': 'gui.view', 'app': app, 'vid': _vid, 'view': _stack.last.build()});
+    _viewsSent += 1;
+    _emit(<String, Object?>{'evt': 'gui.view', 'app': app, 'vid': _vid, 'in': _inputDone, 'view': _stack.last.build()});
   }
 
   void _onGuiEvent(Map<String, dynamic> event) {
@@ -305,7 +348,7 @@ class DemoTransport implements FoxTransport {
         build: () => <String, Object?>{
           'type': 'text_box',
           'header': 'About',
-          'text': 'Fox One (demo device)\nFirmware 0.1.0\nTarget demo\nProtocol 1',
+          'text': 'Fox One (demo device)\nFirmware 0.1.0\nTarget demo\nProtocol 2',
         },
       );
     }
@@ -339,7 +382,7 @@ class DemoTransport implements FoxTransport {
         'type': 'var_list',
         'header': 'RSSI meter',
         'items': <Map<String, Object?>>[
-          <String, Object?>{'l': 'Frequency', 'v': _bands[_band], 'n': _bands.length, 'c': _band},
+          <String, Object?>{'l': 'Frequency', 'v': _bands[_band], 'n': _bands.length, 'c': _band, 'vals': _bands},
           <String, Object?>{'l': 'RSSI', 'v': '${-95 + _random.nextInt(30)} dBm', 'n': 1, 'c': 0},
         ],
         'sel': 0,

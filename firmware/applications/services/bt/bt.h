@@ -22,6 +22,9 @@ void bt_set_serial_callbacks(Bt* bt, BtSerialRxCallback rx, BtStatusCallback sta
 bool bt_is_connected(Bt* bt);
 bool bt_serial_tx(Bt* bt, const uint8_t* data, size_t length);
 
+/** Quick link timing while an application is open, a slower and cheaper one otherwise. */
+void bt_set_fast_link(Bt* bt, bool fast);
+
 #ifdef __cplusplus
 }
 #endif

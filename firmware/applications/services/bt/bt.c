@@ -42,6 +42,11 @@ bool bt_serial_tx(Bt* bt, const uint8_t* data, size_t length) {
     return furi_hal_bt_serial_tx(data, length);
 }
 
+void bt_set_fast_link(Bt* bt, bool fast) {
+    furi_check(bt);
+    furi_hal_bt_set_fast_link(fast);
+}
+
 int32_t bt_srv(void* p) {
     UNUSED(p);
     Bt* bt = calloc(1, sizeof(Bt));

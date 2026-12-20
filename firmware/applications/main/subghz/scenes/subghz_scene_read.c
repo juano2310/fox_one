@@ -30,6 +30,7 @@ void subghz_scene_read_on_enter(void* context) {
     variable_item_set_current_value_index(frequency, subghz->frequency_index);
     subghz_format_frequency(subghz->text, subghz_frequencies[subghz->frequency_index]);
     variable_item_set_current_value_text(frequency, furi_string_get_cstr(subghz->text));
+    variable_item_set_values_text_callback(frequency, subghz_frequency_text);
     subghz->rssi_item = variable_item_list_add(list, "Status", 1, NULL, subghz);
     subghz_scene_read_start(subghz, subghz->rssi_item);
     view_dispatcher_switch_to_view(subghz->view_dispatcher, SubGhzViewVariableItemList);

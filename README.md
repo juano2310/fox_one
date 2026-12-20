@@ -54,7 +54,8 @@ Run the tests with `flutter test`.
 
 The first connection to a board asks for its six-digit pairing code. The
 firmware prints it on the USB log at start (`Bluetooth pairing code: ...`). The
-phone remembers the board after that.
+phone remembers the board after that, and links to it again by itself when the
+link drops or the app starts, until you tap **Unlink**.
 
 ### Without hardware
 
@@ -82,16 +83,18 @@ answers by calling tools, and each tool shows in the chat with its outcome:
 | `read_screen` | The current screen; with `wait_seconds`, waits for it to change first |
 | `select` | Picks a menu item, settings row or button by name or number |
 | `press_button` | Presses a dialog button by label or position |
-| `set_option` | Steps a settings row until it shows the value asked for |
+| `set_option` | Sets a settings row to a value: in one step when the row lists its values, otherwise by stepping through them |
 | `enter_text` | Fills a text prompt |
 | `go_back`, `close_app` | Leave screens |
-| `list_files` | `storage.list` on the SD card |
+| `list_files` | `storage.list` on the SD card, every page of it |
 | `show_device_screen` | Hides the chat so the operator sees Fox One's screen |
 
 The device tools speak the same protocol as the screens (`docs/PROTOCOL.md`), so
 any firmware app works with Wingman without changes. Each action waits for the
 screen it causes and returns it in a compact form with a hint for the next step,
-which is what keeps a small model on track. Matching is forgiving (labels,
+which is what keeps a small model on track. Fox One numbers each input and says
+when it has handled it, so an action that leaves the screen as it was returns
+at once instead of waiting out a timeout. Matching is forgiving (labels,
 numbers, partial names; "868" finds "868.35 MHz"), failures come back as
 readable errors the model can correct, and a call the model writes out as text
 instead of emitting it still runs (`lib/wingman/inline_calls.dart`).

@@ -247,6 +247,18 @@ static void test_frames(void) {
     frame_decoder_feed(&decoder, wire, wire_length, on_frame, &frames);
     CHECK(frames.count == 5);
 
+    /* busy only between the first byte of a frame and its last */
+    CHECK(!frame_decoder_busy(&decoder));
+    frame_decoder_feed(&decoder, wire, 1, on_frame, &frames);
+    CHECK(frame_decoder_busy(&decoder));
+    frame_decoder_feed(&decoder, wire + 1, 10, on_frame, &frames);
+    CHECK(frame_decoder_busy(&decoder));
+    /* the rest never comes: after a reset the next frame decodes whole */
+    frame_decoder_reset(&decoder);
+    CHECK(!frame_decoder_busy(&decoder));
+    frame_decoder_feed(&decoder, wire, wire_length, on_frame, &frames);
+    CHECK(frames.count == 6 && !frame_decoder_busy(&decoder));
+
     /* a decoded frame parses as a request */
     JsonObject o;
     int32_t id = 0;

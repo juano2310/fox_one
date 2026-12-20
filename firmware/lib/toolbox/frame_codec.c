@@ -21,6 +21,10 @@ void frame_decoder_reset(FrameDecoder* decoder) {
     decoder->received = 0;
 }
 
+bool frame_decoder_busy(const FrameDecoder* decoder) {
+    return decoder->state != FrameStateMagic;
+}
+
 void frame_decoder_feed(FrameDecoder* decoder, const uint8_t* data, size_t length, FrameCallback callback, void* context) {
     for(size_t i = 0; i < length; i++) {
         const uint8_t byte = data[i];

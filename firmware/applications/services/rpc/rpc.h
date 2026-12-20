@@ -49,9 +49,21 @@ void rpc_send_error(Rpc* rpc, const RpcRequest* request, const char* reason);
 JsonWriter* rpc_response_begin(Rpc* rpc, const RpcRequest* request);
 void rpc_response_end(Rpc* rpc);
 
-/** Same for an event: {"evt": name, ...}. Callable from any thread. */
+/**
+ * Same for an event: {"evt": name, ...}. Callable from any thread. If the
+ * response or event cannot be sent (it is over the size limit, or the writer
+ * ran out of memory) the end call returns false; a response is then replaced
+ * by an error answer, an event is dropped.
+ */
 JsonWriter* rpc_event_begin(Rpc* rpc, const char* name);
-void rpc_event_end(Rpc* rpc);
+bool rpc_event_end(Rpc* rpc);
+
+/**
+ * End an event, but send it only if it differs from the last one sent with the
+ * same `last_sent` (a hash the caller keeps, updated here). A new link always
+ * gets it. Set `*last_sent` to 0, between begin and end, to send it whatever it is.
+ */
+bool rpc_event_end_if_changed(Rpc* rpc, uint32_t* last_sent);
 
 #ifdef __cplusplus
 }

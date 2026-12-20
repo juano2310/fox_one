@@ -33,6 +33,10 @@ module has two callbacks instead:
 - **event** receives what the user did (`select`, `button`, `text`, `change`,
   `ok`, `back`).
 
+Two small extensions: `variable_item_list_set_header`, and
+`variable_item_set_values_text_callback`, which names all of a settings row's
+values so the phone can offer them in one list.
+
 Everything above the view modules is used the way it is in Flipper:
 `ViewDispatcher`, `SceneManager`, `Submenu`, `DialogEx`, `Popup`, `TextInput`,
 `VariableItemList`, `TextBox`, `Loading`. An app written against them does not
@@ -60,7 +64,8 @@ The board flashes and logs over its USB-C port (the ESP32-S3's native USB).
 `targets/host` compiles the same furi API on POSIX threads, the same services
 and the same applications, with simulated hardware and a TCP socket on
 `127.0.0.1:7341` in place of BLE. It needs a C compiler, `make` and `python3` on
-Linux or macOS (WSL on Windows).
+Linux or macOS (WSL on Windows). The host build closes an app left without a
+phone after 3 s instead of 5 minutes, so the test can check it.
 
 ```
 make -C targets/host test     # unit tests, then the end-to-end test

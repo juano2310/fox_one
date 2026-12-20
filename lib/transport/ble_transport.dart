@@ -175,6 +175,21 @@ class BleTransport implements FoxTransport {
   }
 
   @override
+  Future<void> setFastLink(bool fast) async {
+    // iOS picks the interval itself, from what the firmware asks for.
+    if (!Platform.isAndroid || _closed.isCompleted) {
+      return;
+    }
+    try {
+      await _device.requestConnectionPriority(
+        connectionPriorityRequest: fast ? ConnectionPriority.high : ConnectionPriority.balanced,
+      );
+    } catch (_) {
+      // Refused or the link is going: the default timing still works.
+    }
+  }
+
+  @override
   Future<void> close() async {
     try {
       await _device.disconnect();

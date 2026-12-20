@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -22,6 +23,15 @@ class FoxController extends ChangeNotifier {
 
   /// The view to render, or null when no app is showing one.
   RemoteView? view;
+
+  /// The last input (`gui.event`) the firmware has handled, from the `in`
+  /// field of its views. An input's answer carries its number (`seq`); once
+  /// this reaches it, [view] is the screen that input led to.
+  int inputDone = 0;
+
+  /// Whether the link screen may link again by itself to the board it knew
+  /// last. Off once the operator unlinks, on again when they link.
+  bool autoLink = true;
 
   /// Called for `notify` events (the firmware notification service). The UI
   /// maps these to haptics.
@@ -58,12 +68,24 @@ class FoxController extends ChangeNotifier {
       _eventSub = opened.events.listen(_onEvent);
       unawaited(transport.closed.then((_) => _onLinkClosed(opened)));
 
-      info = DeviceInfo.fromJson(await opened.request('sys.info'));
-      apps = _parseApps(await opened.request('app.list'));
+      // All three at once: each waits for the link, not for the others.
+      // gui.sync asks for whatever is on screen: an app may already be running.
+      final List<Map<String, dynamic>> replies = await Future.wait(<Future<Map<String, dynamic>>>[
+        opened.request('sys.info'),
+        opened.request('app.list'),
+        opened.request('gui.sync'),
+      ]);
+      info = DeviceInfo.fromJson(replies[0]);
+      apps = _parseApps(replies[1]);
       link = LinkState.connected;
+      autoLink = true;
+      final int api = info!.api;
+      if (api > kProtocolApi) {
+        error = 'This Fox One speaks protocol $api and the app knows $kProtocolApi. '
+            'Update the app; some screens may not work until then.';
+      }
       notifyListeners();
-      // Ask for whatever is on screen now: an app may already be running.
-      await opened.request('gui.sync');
+      unawaited(transport.setFastLink(runningApp != null));
     } catch (e) {
       await _teardown(client);
       error = _describe(e);
@@ -71,7 +93,10 @@ class FoxController extends ChangeNotifier {
     }
   }
 
+  /// Unlinks at the operator's request. The link screen then waits for them
+  /// to pick a board instead of linking again by itself.
   Future<void> disconnect() async {
+    autoLink = false;
     await _teardown(_client);
     notifyListeners();
   }
@@ -94,7 +119,23 @@ class FoxController extends ChangeNotifier {
     }
     final Map<String, Object?> args = <String, Object?>{'vid': current.vid, 't': type};
     args.addAll(fields);
-    await _run('gui.event', args);
+    final FoxClient? client = _client;
+    if (client == null) {
+      return;
+    }
+    try {
+      await client.request('gui.event', args);
+    } on FoxRequestError catch (e) {
+      // A tap on a screen that has just been replaced, or while the app
+      // closes: the new screen is on its way, nothing to tell the operator.
+      if (e.reason == 'stale view' || e.reason == 'no app') {
+        return;
+      }
+      if (identical(client, _client)) {
+        error = _describe(e);
+        notifyListeners();
+      }
+    }
   }
 
   void clearError() {
@@ -137,8 +178,10 @@ class FoxController extends ChangeNotifier {
 
   void _onEvent(Map<String, dynamic> event) {
     final Object? name = event['evt'];
+    final String? appBefore = runningApp;
     if (name == 'gui.view') {
       view = RemoteView.fromEvent(event);
+      inputDone = max(inputDone, inputDoneOf(event));
       final Object? app = event['app'];
       if (view != null && app is String && app.isNotEmpty) {
         runningApp = app;
@@ -165,6 +208,9 @@ class FoxController extends ChangeNotifier {
       return;
     } else {
       return;
+    }
+    if ((appBefore == null) != (runningApp == null)) {
+      unawaited(_client?.transport.setFastLink(runningApp != null));
     }
     notifyListeners();
   }
@@ -194,6 +240,7 @@ class FoxController extends ChangeNotifier {
     apps = const <AppEntry>[];
     runningApp = null;
     view = null;
+    inputDone = 0;
     if (client != null) {
       try {
         await client.close();

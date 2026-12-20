@@ -260,6 +260,11 @@ class _VarListView extends StatelessWidget {
       final int count = itemInt(item, 'n', 1);
       final int current = itemInt(item, 'c', 0);
       final bool adjustable = count > 1;
+      final List<String>? values = itemValues(item);
+      final Widget value = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(itemString(item, 'v'), style: FoxText.mono.copyWith(fontSize: 16)),
+      );
       rows.add(Padding(
         padding: const EdgeInsets.fromLTRB(FoxSpace.page, 6, FoxSpace.page - 12, 6),
         child: Row(
@@ -278,10 +283,15 @@ class _VarListView extends StatelessWidget {
                 glyph: '‹',
                 onTap: () => onEvent('change', <String, Object?>{'i': i, 'c': (current - 1 + count) % count}),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(itemString(item, 'v'), style: FoxText.mono.copyWith(fontSize: 16)),
-            ),
+            // A row that names its values opens them all on a tap: one choice
+            // is one step, not a walk through the values in between.
+            if (values != null)
+              InkWell(
+                onTap: () => _pick(context, i, itemString(item, 'l'), values, current),
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: value),
+              )
+            else
+              value,
             if (adjustable)
               _Stepper(
                 glyph: '›',
@@ -295,6 +305,46 @@ class _VarListView extends StatelessWidget {
       rows.add(const Hairline());
     }
     return ListView(children: rows);
+  }
+
+  Future<void> _pick(BuildContext context, int row, String label, List<String> values, int current) async {
+    final int? chosen = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: FoxColors.surface,
+      shape: const RoundedRectangleBorder(),
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(FoxSpace.page, 20, FoxSpace.page, 12),
+                child: FoxLabel(label),
+              ),
+              const Hairline(),
+              for (int i = 0; i < values.length; i++) ...<Widget>[
+                InkWell(
+                  onTap: () => Navigator.of(context).pop(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: FoxSpace.page, vertical: 16),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(child: Text(values[i], style: FoxText.mono.copyWith(fontSize: 16))),
+                        if (i == current) const Text('●', style: TextStyle(color: FoxColors.ok, fontSize: 10)),
+                      ],
+                    ),
+                  ),
+                ),
+                const Hairline(),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+    if (chosen != null && chosen != current) {
+      onEvent('change', <String, Object?>{'i': row, 'c': chosen});
+    }
   }
 }
 

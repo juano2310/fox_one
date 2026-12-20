@@ -1,7 +1,7 @@
 #include <furi_hal_version.h>
 
 #define FOX_FIRMWARE_VERSION "0.1.0"
-#define FOX_PROTOCOL_API 1
+#define FOX_PROTOCOL_API 2
 
 const char* furi_hal_version_get_name(void) {
     return "Fox One";

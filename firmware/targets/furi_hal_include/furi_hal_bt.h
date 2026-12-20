@@ -27,6 +27,13 @@ bool furi_hal_bt_is_connected(void);
 /** The six-digit code a phone must enter to pair. 0 when the target has no pairing. */
 uint32_t furi_hal_bt_get_passkey(void);
 
+/**
+ * Fast: an app is on the phone's screen, so every tap is a request, an answer
+ * and a new view, and the connection interval is most of the delay the user
+ * feels. Not fast: nothing is happening, save power. Kept across links.
+ */
+void furi_hal_bt_set_fast_link(bool fast);
+
 /** Send bytes to the phone as notifications, split to fit the MTU. Blocks until queued. */
 bool furi_hal_bt_serial_tx(const uint8_t* data, size_t length);
 

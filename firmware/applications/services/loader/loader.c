@@ -2,11 +2,20 @@
 
 #include <string.h>
 
+#include <bt/bt.h>
 #include <flipper.h>
 #include <gui/gui.h>
 #include <rpc/rpc.h>
 
 #define TAG "LoaderSrv"
+
+/* An application left running with no phone linked is closed after this
+ * long: nobody can see it, and its radio drains the battery. Long enough to
+ * walk out of range and back, or to restart the phone app. */
+#ifndef LOADER_UNLINKED_EXIT_MS
+#define LOADER_UNLINKED_EXIT_MS (5 * 60 * 1000)
+#endif
+#define LOADER_POLL_MS 1000
 
 typedef enum {
     LoaderMessageAppClosed,
@@ -17,8 +26,14 @@ struct Loader {
     FuriMessageQueue* queue;
     Gui* gui;
     Rpc* rpc;
+    Bt* bt;
     FuriThread* app_thread;
     const FlipperInternalApplication* app;
+
+    /* Loader thread only. */
+    bool unlinked; /* an application runs and no phone is linked */
+    uint32_t unlinked_since;
+    bool unlinked_exit_sent;
 };
 
 static const FlipperInternalApplication* loader_find_in(const FlipperInternalApplication* apps, size_t count, const char* appid) {
@@ -79,6 +94,9 @@ LoaderStatus loader_start(Loader* loader, const char* appid, const char* args) {
         furi_thread_start(loader->app_thread);
     }
     furi_mutex_release(loader->mutex);
+    if(status == LoaderStatusOk) {
+        bt_set_fast_link(loader->bt, true);
+    }
     return status;
 }
 
@@ -148,6 +166,24 @@ static void loader_rpc_exit(Rpc* rpc, const RpcRequest* request, void* context) 
     rpc_send_ok(rpc, request);
 }
 
+/* Runs every LOADER_POLL_MS in the loader thread. */
+static void loader_check_unlinked(Loader* loader) {
+    if(rpc_is_connected(loader->rpc) || !loader_is_locked(loader)) {
+        loader->unlinked = false;
+        return;
+    }
+    const uint32_t now = furi_get_tick();
+    if(!loader->unlinked) {
+        loader->unlinked = true;
+        loader->unlinked_since = now;
+        loader->unlinked_exit_sent = false;
+    } else if(!loader->unlinked_exit_sent && now - loader->unlinked_since >= LOADER_UNLINKED_EXIT_MS) {
+        loader->unlinked_exit_sent = true;
+        FURI_LOG_I(TAG, "No phone for %lu s: closing %s", (unsigned long)(LOADER_UNLINKED_EXIT_MS / 1000), loader->app->name);
+        loader_signal_exit(loader);
+    }
+}
+
 int32_t loader_srv(void* p) {
     UNUSED(p);
     Loader* loader = calloc(1, sizeof(Loader));
@@ -156,6 +192,7 @@ int32_t loader_srv(void* p) {
     loader->queue = furi_message_queue_alloc(4, sizeof(LoaderMessage));
     loader->gui = furi_record_open(RECORD_GUI);
     loader->rpc = furi_record_open(RECORD_RPC);
+    loader->bt = furi_record_open(RECORD_BT);
     rpc_add_handler(loader->rpc, "app.list", loader_rpc_list, loader);
     rpc_add_handler(loader->rpc, "app.start", loader_rpc_start, loader);
     rpc_add_handler(loader->rpc, "app.exit", loader_rpc_exit, loader);
@@ -167,7 +204,8 @@ int32_t loader_srv(void* p) {
 
     for(;;) {
         LoaderMessage message;
-        if(furi_message_queue_get(loader->queue, &message, FuriWaitForever) != FuriStatusOk) {
+        if(furi_message_queue_get(loader->queue, &message, LOADER_POLL_MS) != FuriStatusOk) {
+            loader_check_unlinked(loader);
             continue;
         }
         /* The application's entry point has returned: collect its thread. */
@@ -187,6 +225,7 @@ int32_t loader_srv(void* p) {
         loader->app = NULL;
         gui_set_app_id(loader->gui, "");
         furi_mutex_release(loader->mutex);
+        bt_set_fast_link(loader->bt, false);
         loader_send_state(loader, app->appid, false);
     }
     return 0;

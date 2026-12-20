@@ -81,6 +81,31 @@ void main() {
       expect(decoder.add(encodeFrame(<String, Object?>{'id': 1, 'ok': true})), hasLength(1));
     });
 
+    test('drops a frame whose end never comes, and decodes the next one', () {
+      DateTime now = DateTime(2026);
+      final FrameDecoder decoder = FrameDecoder(clock: () => now);
+      final List<int> cut = encodeFrame(<String, Object?>{'evt': 'gui.view', 'vid': 1, 'view': null});
+      expect(decoder.add(cut.sublist(0, cut.length - 4)), isEmpty);
+      now = now.add(const Duration(seconds: 4));
+      final List<Map<String, dynamic>> out = decoder.add(encodeFrame(<String, Object?>{'id': 3, 'ok': true}));
+      expect(out, hasLength(1));
+      expect(out.first['id'], 3);
+      expect(decoder.staleFrames, 1);
+    });
+
+    test('a frame that arrives slowly but steadily is kept', () {
+      DateTime now = DateTime(2026);
+      final FrameDecoder decoder = FrameDecoder(clock: () => now);
+      final List<int> frame = encodeFrame(<String, Object?>{'id': 4, 'ok': true});
+      final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
+      for (int i = 0; i < frame.length; i += 5) {
+        now = now.add(const Duration(seconds: 2));
+        out.addAll(decoder.add(frame.sublist(i, i + 5 < frame.length ? i + 5 : frame.length)));
+      }
+      expect(out.single['id'], 4);
+      expect(decoder.staleFrames, 0);
+    });
+
     test('keeps non-ASCII text intact', () {
       final FrameDecoder decoder = FrameDecoder();
       final List<Map<String, dynamic>> out = decoder.add(encodeFrame(<String, Object?>{'v': 'Señal 433 MHz ✓'}));

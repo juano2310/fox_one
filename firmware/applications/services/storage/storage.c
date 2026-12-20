@@ -10,7 +10,8 @@
 #include <rpc/rpc.h>
 
 #define TAG "StorageSrv"
-#define STORAGE_LIST_MAX 64
+#define STORAGE_LIST_MAX 64 /* entries in one storage.list answer */
+#define STORAGE_LIST_BYTES 6144 /* stop adding entries past this, under the rpc service's 8192 */
 #define STORAGE_RPC_PATH_MAX 256
 
 struct Storage {
@@ -91,16 +92,21 @@ bool storage_remove(const char* path) {
     return remove(path) == 0;
 }
 
-/* Builds "/ext" + path. Rejects anything that could climb out of the card. */
+/* Builds "/ext" + path. Rejects anything that could climb out of the card.
+ * "/" is the card; "/ext/..." (the card's name on a Flipper) is accepted too. */
 static bool storage_resolve(const char* path, char* out, size_t out_size) {
     if(!path || path[0] != '/' || strstr(path, "..") != NULL) {
         return false;
+    }
+    if(strncmp(path, "/ext", 4) == 0 && (path[4] == '\0' || path[4] == '/')) {
+        path = path[4] == '\0' ? "/" : path + 4;
     }
     const int written = snprintf(out, out_size, "%s%s", STORAGE_EXT_PATH_PREFIX, strcmp(path, "/") == 0 ? "" : path);
     return written > 0 && (size_t)written < out_size;
 }
 
-/* storage.list {"path": "/subghz"} -> {"entries": [{"n": name, "d": is_dir, "s": size}]} */
+/* storage.list {"path": "/subghz", "from": 0} -> {"entries": [{"n": name, "d": is_dir, "s": size}], "more": bool}
+ * A long folder comes in pages: "more" asks for another call with "from" past these entries. */
 static void storage_rpc_list(Rpc* rpc, const RpcRequest* request, void* context) {
     Storage* storage = context;
     char full[STORAGE_RPC_PATH_MAX];
@@ -118,14 +124,26 @@ static void storage_rpc_list(Rpc* rpc, const RpcRequest* request, void* context)
         return;
     }
 
+    int32_t from = 0;
+    json_get_int(request->args, "from", &from);
+
     JsonWriter* json = rpc_response_begin(rpc, request);
     json_key(json, "entries");
     json_array_begin(json);
+    int32_t index = 0;
     size_t count = 0;
+    bool more = false;
     struct dirent* entry;
-    while(count < STORAGE_LIST_MAX && (entry = readdir(dir)) != NULL) {
+    while((entry = readdir(dir)) != NULL) {
         if(strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
             continue; /* FAT does not list these, other file systems do */
+        }
+        if(index++ < from) {
+            continue; /* sent in an earlier page */
+        }
+        if(count >= STORAGE_LIST_MAX || json_writer_size(json) > STORAGE_LIST_BYTES) {
+            more = true;
+            break;
         }
         char child[STORAGE_RPC_PATH_MAX + 16];
         struct stat info;
@@ -142,6 +160,7 @@ static void storage_rpc_list(Rpc* rpc, const RpcRequest* request, void* context)
         count++;
     }
     json_array_end(json);
+    json_kv_bool(json, "more", more);
     rpc_response_end(rpc);
     closedir(dir);
 }

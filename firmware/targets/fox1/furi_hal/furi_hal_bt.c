@@ -23,6 +23,34 @@ void ble_store_config_init(void);
 #define BT_TX_RETRY_MS 10
 #define BT_TX_RETRIES 200
 
+/* Advertising: quick for half a minute after start or a lost link, when the
+ * phone is most likely looking, then slow, because it is most of the power
+ * an idle board uses. Intervals in 0.625 ms units, from Apple's list. */
+#define BT_ADV_FAST_MS 30000
+#define BT_ADV_FAST_MIN 32 /* 20 ms */
+#define BT_ADV_FAST_MAX 48 /* 30 ms */
+#define BT_ADV_SLOW 668 /* 417.5 ms */
+
+/* One notification of 244 bytes (the 247-byte MTU) in one radio packet. */
+#define BT_DATA_LEN_OCTETS 251
+#define BT_DATA_LEN_TIME_US 2120
+
+/* Connection timing, within Apple's accessory guidelines so iPhones accept it.
+ * Fast while an app is open: 15 ms, no skipped events. Idle: 30 to 60 ms, and
+ * the board may sleep through 4 events in a row when it has nothing to send. */
+static const struct ble_gap_upd_params link_fast = {
+    .itvl_min = 12, /* 1.25 ms units */
+    .itvl_max = 12,
+    .latency = 0,
+    .supervision_timeout = 400, /* 10 ms units: 4 s */
+};
+static const struct ble_gap_upd_params link_idle = {
+    .itvl_min = 24,
+    .itvl_max = 48,
+    .latency = 4,
+    .supervision_timeout = 500,
+};
+
 /* 6e400001-b5a3-f393-e0a9-e50e24dcca9e and friends (Nordic UART layout), little endian.
  * The app has the same values in lib/transport/ble_transport.dart. */
 static const ble_uuid128_t serial_service_uuid =
@@ -39,13 +67,29 @@ static uint16_t tx_value_handle;
 static volatile bool notify_enabled;
 static volatile bool link_secure; /* encrypted with a key from passkey pairing */
 static volatile bool link_up; /* what the bt service was last told */
+static volatile bool link_fast_wanted;
+static volatile bool link_update_again; /* the wish changed while an update was running */
 static uint32_t passkey;
 
 static FuriHalBtSerialRxCallback rx_callback;
 static FuriHalBtStatusCallback status_callback;
 static void* callback_context;
 
-static void start_advertising(void);
+static void start_advertising(bool fast);
+
+/* Ask the phone for the connection timing that suits what is going on. */
+static void request_link_timing(void) {
+    const uint16_t handle = connection;
+    if(handle == BLE_HS_CONN_HANDLE_NONE || !link_up) {
+        return; /* asked for once the link is secure */
+    }
+    const int rc = ble_gap_update_params(handle, link_fast_wanted ? &link_fast : &link_idle);
+    if(rc == BLE_HS_EALREADY) {
+        link_update_again = true;
+    } else if(rc != 0) {
+        FURI_LOG_W(TAG, "connection update: %d", rc);
+    }
+}
 
 static int serial_rx_access(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt* ctxt, void* arg) {
     UNUSED(conn_handle);
@@ -109,6 +153,9 @@ static void update_link(void) {
         if(status_callback) {
             status_callback(up, callback_context);
         }
+        if(up) {
+            request_link_timing();
+        }
     }
 }
 
@@ -125,9 +172,14 @@ static int gap_event(struct ble_gap_event* event, void* arg) {
             connection = event->connect.conn_handle;
             notify_enabled = false;
             link_secure = false;
+            link_update_again = false;
             FURI_LOG_I(TAG, "Connected");
+            /* Both are requests: a phone that cannot do them keeps the defaults. */
+            ble_gap_set_data_len(connection, BT_DATA_LEN_OCTETS, BT_DATA_LEN_TIME_US);
+            ble_gap_set_prefered_le_phy(
+                connection, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_CODED_ANY);
         } else {
-            start_advertising();
+            start_advertising(true);
         }
         break;
     case BLE_GAP_EVENT_DISCONNECT:
@@ -136,7 +188,7 @@ static int gap_event(struct ble_gap_event* event, void* arg) {
         notify_enabled = false;
         link_secure = false;
         update_link();
-        start_advertising();
+        start_advertising(true);
         break;
     case BLE_GAP_EVENT_SUBSCRIBE:
         if(event->subscribe.attr_handle == tx_value_handle) {
@@ -171,7 +223,29 @@ static int gap_event(struct ble_gap_event* event, void* arg) {
         return BLE_GAP_REPEAT_PAIRING_RETRY;
     }
     case BLE_GAP_EVENT_ADV_COMPLETE:
-        start_advertising();
+        /* The fast half minute is over (or advertising was interrupted): carry on slowly. */
+        if(connection == BLE_HS_CONN_HANDLE_NONE) {
+            start_advertising(false);
+        }
+        break;
+    case BLE_GAP_EVENT_CONN_UPDATE: {
+        struct ble_gap_conn_desc desc;
+        if(ble_gap_conn_find(event->conn_update.conn_handle, &desc) == 0) {
+            FURI_LOG_I(
+                TAG,
+                "Interval %u.%02u ms, latency %u",
+                (unsigned)(desc.conn_itvl * 125 / 100),
+                (unsigned)(desc.conn_itvl * 125 % 100),
+                (unsigned)desc.conn_latency);
+        }
+        if(link_update_again) {
+            link_update_again = false;
+            request_link_timing();
+        }
+        break;
+    }
+    case BLE_GAP_EVENT_PHY_UPDATE_COMPLETE:
+        FURI_LOG_I(TAG, "PHY %s", event->phy_updated.tx_phy == BLE_GAP_LE_PHY_2M ? "2M" : "1M");
         break;
     case BLE_GAP_EVENT_MTU:
         FURI_LOG_I(TAG, "MTU %d", event->mtu.value);
@@ -182,7 +256,7 @@ static int gap_event(struct ble_gap_event* event, void* arg) {
     return 0;
 }
 
-static void start_advertising(void) {
+static void start_advertising(bool fast) {
     /* The advertisement carries the service UUID (the app filters on it);
      * the name goes in the scan response because both do not fit in 31 bytes. */
     struct ble_hs_adv_fields fields = {0};
@@ -209,7 +283,9 @@ static void start_advertising(void) {
     struct ble_gap_adv_params params = {0};
     params.conn_mode = BLE_GAP_CONN_MODE_UND;
     params.disc_mode = BLE_GAP_DISC_MODE_GEN;
-    rc = ble_gap_adv_start(own_address_type, NULL, BLE_HS_FOREVER, &params, gap_event, NULL);
+    params.itvl_min = fast ? BT_ADV_FAST_MIN : BT_ADV_SLOW;
+    params.itvl_max = fast ? BT_ADV_FAST_MAX : BT_ADV_SLOW;
+    rc = ble_gap_adv_start(own_address_type, NULL, fast ? BT_ADV_FAST_MS : BLE_HS_FOREVER, &params, gap_event, NULL);
     if(rc != 0 && rc != BLE_HS_EALREADY) {
         FURI_LOG_E(TAG, "adv start: %d", rc);
     }
@@ -220,7 +296,7 @@ static void on_sync(void) {
     furi_check(rc == 0);
     rc = ble_hs_id_infer_auto(0, &own_address_type);
     furi_check(rc == 0);
-    start_advertising();
+    start_advertising(true);
     FURI_LOG_I(TAG, "Advertising as \"%s\"", device_name);
 }
 
@@ -289,6 +365,14 @@ void furi_hal_bt_init(const char* name) {
 
 bool furi_hal_bt_is_connected(void) {
     return link_up;
+}
+
+void furi_hal_bt_set_fast_link(bool fast) {
+    if(fast == link_fast_wanted) {
+        return;
+    }
+    link_fast_wanted = fast;
+    request_link_timing();
 }
 
 bool furi_hal_bt_serial_tx(const uint8_t* data, size_t length) {
