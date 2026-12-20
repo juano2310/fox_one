@@ -1,0 +1,10 @@
+App(
+    appid="lfrfid",
+    name="125 kHz RFID",
+    apptype=FlipperAppType.APP,
+    entry_point="lfrfid_app",
+    requires=["gui"],
+    stack_size=6 * 1024,
+    icon="rfid",
+    order=30,
+)

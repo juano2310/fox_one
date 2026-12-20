@@ -1,0 +1,10 @@
+App(
+    appid="about",
+    name="About",
+    apptype=FlipperAppType.SETTINGS,
+    entry_point="about_settings_app",
+    requires=["gui"],
+    stack_size=4 * 1024,
+    icon="about",
+    order=100,
+)

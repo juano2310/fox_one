@@ -1,0 +1,10 @@
+App(
+    appid="archive",
+    name="Files",
+    apptype=FlipperAppType.APP,
+    entry_point="archive_app",
+    requires=["gui", "storage"],
+    stack_size=8 * 1024,
+    icon="files",
+    order=60,
+)

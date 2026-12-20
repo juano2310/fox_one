@@ -1,0 +1,10 @@
+App(
+    appid="infrared",
+    name="Infrared",
+    apptype=FlipperAppType.APP,
+    entry_point="infrared_app",
+    requires=["gui"],
+    stack_size=6 * 1024,
+    icon="ir",
+    order=40,
+)

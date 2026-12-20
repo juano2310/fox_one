@@ -1,0 +1,9 @@
+App(
+    appid="notification",
+    name="NotificationSrv",
+    apptype=FlipperAppType.SERVICE,
+    entry_point="notification_srv",
+    requires=["rpc"],
+    stack_size=4 * 1024,
+    order=60,
+)

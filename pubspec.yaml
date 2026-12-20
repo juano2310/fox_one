@@ -1,0 +1,34 @@
+name: fox_one
+description: Phone front end for the Fox One multi-radio tool. The device has no screen; this app is its display and keypad.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  # flutter_edge_ai sets the floor: Dart 3.13, Flutter 3.47.
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Pinned below 2.0: the 1.x line is BSD licensed and has the API used in lib/transport/ble_transport.dart.
+  flutter_blue_plus: ">=1.35.0 <2.0.0"
+  # Wingman, the on-device assistant (lib/wingman/): flutter_edge_ai with the
+  # LiteRT-LM engine for .litertlm files. flutter_edge_ai is flutter_gemma under
+  # its new name (flutter_gemma stopped at 1.11.4; the localhost app still uses it).
+  flutter_edge_ai: ^2.9.3
+  flutter_edge_ai_litertlm: ^1.24.1
+  # Remembers the chosen model and the rules of engagement.
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    # The wolf mark, transparent. Flutter picks the 2.0x and 3.0x versions by itself.
+    # (assets/logo/wolf.svg is the source drawing; it is not bundled.)
+    - assets/logo/wolf_mark.png

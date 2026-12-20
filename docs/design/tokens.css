@@ -1,0 +1,463 @@
+/*
+ * Fox design style: tokens and components for the web.
+ *
+ * Drop this file into a site and use the classes below. The values are the
+ * ones in docs/DESIGN.md; if the two ever disagree, DESIGN.md is right.
+ * Sizes are in px for a 1:1 match with the mobile apps (1 px = 1 logical pixel).
+ */
+
+:root {
+  /* Colour. Monochrome; green and orange are for status only. */
+  --fox-bg: #0a0a09;
+  --fox-surface: #141413;
+  --fox-line: #2a2a27;
+  --fox-text: #f2f1ec;
+  --fox-muted: #8e8d86;
+  --fox-faint: #56554f;
+  --fox-ok: #9bd58b;
+  --fox-alert: #ff6a3d;
+
+  /* Type. The platform's own sans-serif and monospace: no web fonts to load. */
+  --fox-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fox-font-mono: ui-monospace, SFMono-Regular, Menlo, "Roboto Mono", Consolas, "Courier New", monospace;
+
+  /* Space. */
+  --fox-space-1: 4px;
+  --fox-space-2: 8px;
+  --fox-space-3: 12px;
+  --fox-space-4: 18px; /* vertical padding of a row */
+  --fox-space-5: 24px; /* page margin */
+  --fox-space-6: 36px; /* between a headline block and the next section */
+
+  /* Shape and size. */
+  --fox-hairline: 1px;
+  --fox-radius: 0;
+  --fox-bar-height: 52px;
+  --fox-control-height: 48px;
+  --fox-content-width: 720px; /* a reading column on wide screens */
+
+  /* Motion. One short fade; nothing bounces, slides or ripples. */
+  --fox-motion: 160ms;
+}
+
+/* ---- base ---- */
+
+.fox {
+  background: var(--fox-bg);
+  color: var(--fox-text);
+  font-family: var(--fox-font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.fox *,
+.fox *::before,
+.fox *::after {
+  box-sizing: border-box;
+  border-radius: var(--fox-radius);
+}
+
+.fox ::selection {
+  background: var(--fox-line);
+  color: var(--fox-text);
+}
+
+.fox :focus-visible {
+  outline: var(--fox-hairline) solid var(--fox-text);
+  outline-offset: 2px;
+}
+
+/* Plain links in running text. Components that happen to be links style themselves. */
+.fox a:not([class]) {
+  color: var(--fox-text);
+  text-decoration: underline;
+  text-decoration-color: var(--fox-faint);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--fox-motion);
+}
+
+.fox a:not([class]):hover {
+  text-decoration-color: var(--fox-text);
+}
+
+/* ---- type ---- */
+
+.fox-display {
+  font-size: 40px;
+  line-height: 1.02;
+  font-weight: 500;
+  letter-spacing: -1.2px;
+  margin: 0;
+}
+
+.fox-title {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.6px;
+  margin: 0;
+}
+
+.fox-row-text {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+}
+
+.fox-body {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 400;
+  margin: 0;
+}
+
+.fox-label {
+  font-family: var(--fox-font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--fox-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fox-mono {
+  font-family: var(--fox-font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.fox-muted {
+  color: var(--fox-muted);
+}
+
+/* On wide screens the headline may grow; nothing else in the scale changes. */
+@media (min-width: 900px) {
+  .fox-display--fluid {
+    font-size: clamp(40px, 5.2vw, 72px);
+    letter-spacing: -0.03em;
+  }
+}
+
+/* ---- layout ---- */
+
+.fox-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.fox-column {
+  width: 100%;
+  max-width: var(--fox-content-width);
+  margin: 0 auto;
+}
+
+.fox-pad {
+  padding-left: var(--fox-space-5);
+  padding-right: var(--fox-space-5);
+}
+
+.fox-hairline {
+  height: var(--fox-hairline);
+  background: var(--fox-line);
+  border: 0;
+  margin: 0;
+}
+
+/* A section starts with a label and a hairline under it. */
+.fox-section-label {
+  padding: 0 var(--fox-space-5) 10px;
+}
+
+/* ---- top bar ---- */
+
+.fox-topbar {
+  height: var(--fox-bar-height);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: var(--fox-hairline) solid var(--fox-line);
+}
+
+.fox-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 3.2px;
+  text-transform: uppercase;
+  color: var(--fox-text);
+  text-decoration: none;
+}
+
+.fox-wordmark img {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+/* ---- status tag: a 6 px dot and a label. Never the dot alone. ---- */
+
+.fox-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fox-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50% !important;
+  background: var(--fox-faint);
+}
+
+.fox-status .fox-label {
+  color: var(--fox-text);
+}
+
+.fox-status--ok::before {
+  background: var(--fox-ok);
+}
+
+.fox-status--alert::before {
+  background: var(--fox-alert);
+}
+
+.fox-status--neutral::before {
+  background: var(--fox-muted);
+}
+
+/* ---- index row: number, title, optional detail, arrow ---- */
+
+.fox-index-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--fox-space-4) var(--fox-space-5);
+  border: 0;
+  border-bottom: var(--fox-hairline) solid var(--fox-line);
+  background: transparent;
+  color: var(--fox-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--fox-motion);
+}
+
+.fox-index-row:hover,
+.fox-index-row:active {
+  background: var(--fox-surface);
+}
+
+.fox-index-row__index {
+  flex: 0 0 44px;
+}
+
+.fox-index-row__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fox-index-row__main .fox-label {
+  display: block;
+  margin-top: 4px;
+}
+
+.fox-index-row__arrow {
+  margin-left: 12px;
+  color: var(--fox-muted);
+}
+
+.fox-index-row[aria-disabled="true"] {
+  cursor: default;
+}
+
+.fox-index-row[aria-disabled="true"] .fox-index-row__arrow {
+  color: var(--fox-faint);
+}
+
+/* ---- buttons: square, one hairline. Filled is for the one main action. ---- */
+
+.fox-button {
+  height: var(--fox-control-height);
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--fox-hairline) solid var(--fox-text);
+  background: transparent;
+  color: var(--fox-text);
+  font-family: var(--fox-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--fox-motion), color var(--fox-motion);
+}
+
+.fox-button:hover {
+  background: var(--fox-surface);
+}
+
+.fox-button--filled {
+  background: var(--fox-text);
+  color: var(--fox-bg);
+}
+
+.fox-button--filled:hover {
+  background: #ffffff;
+}
+
+.fox-button:disabled,
+.fox-button[aria-disabled="true"] {
+  border-color: var(--fox-faint);
+  background: transparent;
+  color: var(--fox-faint);
+  cursor: default;
+}
+
+.fox-button-row {
+  display: flex;
+  gap: 12px;
+}
+
+.fox-button-row > .fox-button {
+  flex: 1 1 0;
+}
+
+/* A text action: a label you can press. Used in bars. */
+.fox-action {
+  padding: 14px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fox-text);
+  font-family: var(--fox-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.fox-action:disabled {
+  color: var(--fox-faint);
+  cursor: default;
+}
+
+/* ---- text field: an underline, nothing else ---- */
+
+.fox-field {
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: var(--fox-hairline) solid var(--fox-line);
+  background: transparent;
+  color: var(--fox-text);
+  caret-color: var(--fox-text);
+  font-family: var(--fox-font-mono);
+  font-size: 20px;
+  line-height: 1.5;
+  transition: border-color var(--fox-motion);
+}
+
+.fox-field:focus {
+  outline: none;
+  border-bottom-color: var(--fox-text);
+}
+
+.fox-field::placeholder {
+  color: var(--fox-faint);
+}
+
+/* ---- value row with a stepper: label, then ‹ value › ---- */
+
+.fox-value-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px 6px var(--fox-space-5);
+  border-bottom: var(--fox-hairline) solid var(--fox-line);
+}
+
+.fox-value-row__name {
+  flex: 1 1 auto;
+  padding: 14px 0;
+}
+
+.fox-value-row__value {
+  padding: 0 6px;
+  font-family: var(--fox-font-mono);
+  font-size: 16px;
+}
+
+.fox-stepper {
+  width: 40px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--fox-muted);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---- progress: a one-pixel line, never a spinner ---- */
+
+.fox-progress {
+  position: relative;
+  height: var(--fox-hairline);
+  background: var(--fox-line);
+  overflow: hidden;
+}
+
+.fox-progress::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: var(--fox-text);
+  animation: fox-progress 1.6s ease-in-out infinite;
+}
+
+@keyframes fox-progress {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* ---- alert strip: orange rule above orange text, at the foot of the page ---- */
+
+.fox-alert-strip {
+  padding: 12px var(--fox-space-5);
+  border-top: var(--fox-hairline) solid var(--fox-alert);
+  color: var(--fox-alert);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fox * {
+    transition: none !important;
+  }
+  .fox-progress::after {
+    animation: none;
+    left: 0;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

@@ -1,0 +1,9 @@
+App(
+    appid="power",
+    name="PowerSrv",
+    apptype=FlipperAppType.SERVICE,
+    entry_point="power_srv",
+    requires=["rpc"],
+    stack_size=4 * 1024,
+    order=50,
+)

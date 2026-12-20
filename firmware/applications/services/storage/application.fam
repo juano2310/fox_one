@@ -1,0 +1,9 @@
+App(
+    appid="storage",
+    name="StorageSrv",
+    apptype=FlipperAppType.SERVICE,
+    entry_point="storage_srv",
+    requires=["rpc"],
+    stack_size=6 * 1024,
+    order=40,
+)

@@ -1,0 +1,8 @@
+App(
+    appid="bt",
+    name="BtSrv",
+    apptype=FlipperAppType.SERVICE,
+    entry_point="bt_srv",
+    stack_size=4 * 1024,
+    order=10,
+)

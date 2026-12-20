@@ -1,0 +1,10 @@
+App(
+    appid="nfc",
+    name="NFC",
+    apptype=FlipperAppType.APP,
+    entry_point="nfc_app",
+    requires=["gui", "notification"],
+    stack_size=6 * 1024,
+    icon="nfc",
+    order=20,
+)

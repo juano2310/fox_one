@@ -1,0 +1,10 @@
+App(
+    appid="ieee802154",
+    name="Zigbee / Thread",
+    apptype=FlipperAppType.APP,
+    entry_point="ieee802154_app",
+    requires=["gui"],
+    stack_size=6 * 1024,
+    icon="zigbee",
+    order=55,
+)

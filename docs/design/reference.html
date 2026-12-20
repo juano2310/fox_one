@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fox design style: reference</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Layout of this specimen page only. Nothing here is part of the style. */
+  body { margin: 0; }
+  .spec { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 56px; max-width: 1180px; margin: 0 auto; padding: 48px 24px 72px; }
+  .spec h2 { margin: 44px 0 10px; }
+  .spec h2:first-child { margin-top: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--fox-line); border-left: 1px solid var(--fox-line); }
+  .swatch { border-right: 1px solid var(--fox-line); border-bottom: 1px solid var(--fox-line); }
+  .swatch i { display: block; height: 64px; border-bottom: 1px solid var(--fox-line); }
+  .swatch div { padding: 10px 12px 12px; }
+  .type-row { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--fox-line); }
+  .phone { border: 1px solid var(--fox-line); align-self: start; }
+  .phone .gap { height: 28px; }
+  @media (max-width: 960px) { .spec { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="fox">
+<div class="spec">
+  <div>
+    <h2 class="fox-label">Colour</h2>
+    <div class="swatches">
+      <div class="swatch"><i style="background:var(--fox-bg)"></i><div><span class="fox-label">bg</span><br><span class="fox-mono">#0A0A09</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-surface)"></i><div><span class="fox-label">surface</span><br><span class="fox-mono">#141413</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-line)"></i><div><span class="fox-label">line</span><br><span class="fox-mono">#2A2A27</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-faint)"></i><div><span class="fox-label">faint</span><br><span class="fox-mono">#56554F</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-muted)"></i><div><span class="fox-label">muted</span><br><span class="fox-mono">#8E8D86</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-text)"></i><div><span class="fox-label">text</span><br><span class="fox-mono">#F2F1EC</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-ok)"></i><div><span class="fox-label">ok</span><br><span class="fox-mono">#9BD58B</span></div></div>
+      <div class="swatch"><i style="background:var(--fox-alert)"></i><div><span class="fox-label">alert</span><br><span class="fox-mono">#FF6A3D</span></div></div>
+    </div>
+
+    <h2 class="fox-label">Type</h2>
+    <div class="type-row"><span class="fox-label">Display 40 / 500</span><span class="fox-display">Link a device.</span></div>
+    <div class="type-row"><span class="fox-label">Title 26 / 500</span><span class="fox-title">Scanning channels</span></div>
+    <div class="type-row"><span class="fox-label">Row 20 / 400</span><span class="fox-row-text">Saved remotes</span></div>
+    <div class="type-row"><span class="fox-label">Body 15 / 400</span><p class="fox-body">Sentences are short and say what happens next. <a href="#">A link looks like this.</a> <span class="fox-muted">Secondary text is the same size in the muted colour.</span></p></div>
+    <div class="type-row"><span class="fox-label">Label 11 / 500</span><span class="fox-label">Nearby &middot; 3 devices</span></div>
+    <div class="type-row"><span class="fox-label">Mono 14 / 400</span><span class="fox-mono">433.92 MHz &nbsp; 04 A2 5B 1C 7F 61 80</span></div>
+
+    <h2 class="fox-label">Buttons</h2>
+    <div class="fox-button-row" style="max-width:520px">
+      <button class="fox-button fox-button--filled">Scan</button>
+      <button class="fox-button">Demo device</button>
+      <button class="fox-button" disabled>Unavailable</button>
+    </div>
+
+    <h2 class="fox-label">Field, stepper, progress</h2>
+    <div style="max-width:520px">
+      <input class="fox-field" value="Garage_door" aria-label="Name">
+      <div class="fox-value-row" style="padding-left:0"><span class="fox-value-row__name fox-row-text">Frequency</span><button class="fox-stepper" aria-label="Previous">&lsaquo;</button><span class="fox-value-row__value">433.92 MHz</span><button class="fox-stepper" aria-label="Next">&rsaquo;</button></div>
+      <div style="height:28px"></div>
+      <div class="fox-progress" role="progressbar" aria-label="Working"></div>
+    </div>
+
+    <h2 class="fox-label">Status</h2>
+    <div style="display:flex; gap:32px">
+      <span class="fox-status fox-status--ok"><span class="fox-label">Linked</span></span>
+      <span class="fox-status"><span class="fox-label">Not linked</span></span>
+      <span class="fox-status fox-status--alert"><span class="fox-label">Link lost</span></span>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="fox-topbar">
+      <a class="fox-wordmark" href="#"><img src="../../assets/logo/wolf_mark.png" alt="">Fox One</a>
+      <span class="fox-status fox-status--ok"><span class="fox-label">Linked</span></span>
+    </div>
+    <div class="fox-pad" style="padding-top:40px; padding-bottom:36px"><h1 class="fox-display">Fox One</h1></div>
+    <div class="fox-section-label"><span class="fox-label">Applications</span></div>
+    <hr class="fox-hairline">
+    <a class="fox-index-row" href="#"><span class="fox-index-row__index fox-label">01</span><span class="fox-index-row__main"><span class="fox-row-text">Sub-GHz</span></span><span class="fox-index-row__arrow fox-row-text">&rarr;</span></a>
+    <a class="fox-index-row" href="#"><span class="fox-index-row__index fox-label">02</span><span class="fox-index-row__main"><span class="fox-row-text">Infrared</span><span class="fox-label">2 remotes</span></span><span class="fox-index-row__arrow fox-row-text">&rarr;</span></a>
+    <a class="fox-index-row" href="#" style="background:var(--fox-surface)"><span class="fox-index-row__index fox-label">03</span><span class="fox-index-row__main"><span class="fox-row-text">NFC</span><span class="fox-label">Pressed</span></span><span class="fox-index-row__arrow fox-row-text">&rarr;</span></a>
+    <div class="gap"></div>
+    <div class="fox-alert-strip fox-body">The device stopped answering.</div>
+    <hr class="fox-hairline">
+    <div class="fox-pad" style="padding-top:24px; padding-bottom:24px"><div class="fox-button-row"><button class="fox-button fox-button--filled">Reconnect</button><button class="fox-button">Dismiss</button></div></div>
+  </div>
+</div>
+</body>
+</html>

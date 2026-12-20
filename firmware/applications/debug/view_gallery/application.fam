@@ -1,0 +1,10 @@
+App(
+    appid="view_gallery",
+    name="View Gallery",
+    apptype=FlipperAppType.DEBUG,
+    entry_point="view_gallery_app",
+    requires=["gui"],
+    stack_size=4 * 1024,
+    icon="debug",
+    order=10,
+)

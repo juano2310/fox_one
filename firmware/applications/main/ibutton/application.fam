@@ -1,0 +1,10 @@
+App(
+    appid="ibutton",
+    name="iButton",
+    apptype=FlipperAppType.APP,
+    entry_point="ibutton_app",
+    requires=["gui", "notification"],
+    stack_size=6 * 1024,
+    icon="ibutton",
+    order=50,
+)

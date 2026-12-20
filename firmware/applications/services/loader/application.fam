@@ -1,0 +1,9 @@
+App(
+    appid="loader",
+    name="LoaderSrv",
+    apptype=FlipperAppType.SERVICE,
+    entry_point="loader_srv",
+    requires=["gui", "rpc"],
+    stack_size=4 * 1024,
+    order=70,
+)
