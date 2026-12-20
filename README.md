@@ -28,19 +28,25 @@ firmware app needs no app update unless it uses a new kind of view.
 Requires Flutter 3.47 or newer (Wingman's model runtime, flutter_edge_ai, sets
 the floor).
 
-The platform folders (`android/`, `ios/`) are not in the repository yet. Generate
-them once, then add the Bluetooth permissions, what Wingman needs, the app name
-and the launcher icons:
+The platform folders (`android/`, `ios/`) are in the repository with the setup
+already applied: the Bluetooth permissions, what Wingman needs, the app name and
+the launcher icons. Fetch the packages and run:
 
 ```
-flutter create --platforms=android,ios --org dev.foxone .
-dart run tool/setup_platforms.dart
 flutter pub get
 flutter run
 ```
 
+To rebuild a platform folder from scratch, delete it, generate it again and
+reapply the setup:
+
+```
+flutter create --platforms=android,ios --org dev.foxone .
+dart run tool/setup_platforms.dart
+```
+
 `flutter create .` in an existing project only adds missing files; it leaves
-`lib/` and `pubspec.yaml` alone.
+`lib/` and `pubspec.yaml` alone. The setup script is safe to run more than once.
 
 Run the tests with `flutter test`.
 
