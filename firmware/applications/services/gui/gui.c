@@ -14,6 +14,14 @@ struct Gui {
     bool attached;
     bool stop_pending; /* a stop was asked for before the application attached */
     char app_id[GUI_APP_ID_MAX];
+
+    uint32_t shown_vid; /* the view the phone has, or is about to get */
+    uint32_t input_seq; /* the number given to the last input the phone sent */
+    uint32_t input_done; /* the last input the application has handled */
+
+    /* Only touched between rpc_event_begin and _end, under the rpc transmit lock. */
+    uint32_t view_hash; /* the view the phone has, to skip sending it again */
+    volatile bool view_resend; /* the phone asked for the view: send it even if unchanged */
 };
 
 void gui_attach(Gui* gui, const GuiRemoteTarget* target) {
@@ -48,16 +56,52 @@ void gui_send_view(Gui* gui, uint32_t vid, GuiSerializeCallback serialize, void*
     if(!rpc_is_connected(gui->rpc)) {
         return; /* nobody is looking; the phone asks again with gui.sync when it links */
     }
+    char app_id[GUI_APP_ID_MAX];
+    furi_mutex_acquire(gui->mutex, FuriWaitForever);
+    strlcpy(app_id, gui->app_id, sizeof(app_id));
+    const uint32_t input_done = gui->input_done;
+    /* Set before sending: the phone can answer before the send call returns. */
+    gui->shown_vid = vid;
+    furi_mutex_release(gui->mutex);
+
     JsonWriter* json = rpc_event_begin(gui->rpc, "gui.view");
-    json_kv_string(json, "app", gui->app_id);
+    json_kv_string(json, "app", app_id);
     json_kv_int(json, "vid", (int32_t)vid);
+    json_kv_int(json, "in", (int32_t)input_done);
     json_key(json, "view");
     if(serialize) {
         serialize(json, context);
     } else {
         json_null(json);
     }
-    rpc_event_end(gui->rpc);
+    if(gui->view_resend) {
+        gui->view_resend = false;
+        gui->view_hash = 0;
+    }
+    /* A view that has not changed is not sent again: a meter that reads the
+     * same, a module that commits several times while a scene is set up. */
+    if(rpc_event_end_if_changed(gui->rpc, &gui->view_hash)) {
+        return;
+    }
+    /* Too large to send. Better a message than a screen that never changes. */
+    json = rpc_event_begin(gui->rpc, "gui.view");
+    json_kv_string(json, "app", app_id);
+    json_kv_int(json, "vid", (int32_t)vid);
+    json_kv_int(json, "in", (int32_t)input_done);
+    json_key(json, "view");
+    json_object_begin(json);
+    json_kv_string(json, "type", "text_box");
+    json_kv_string(json, "header", "Fox One");
+    json_kv_string(json, "text", "This screen has too much on it to send. Go back.");
+    json_object_end(json);
+    rpc_event_end_if_changed(gui->rpc, &gui->view_hash);
+}
+
+void gui_input_done(Gui* gui, uint32_t seq) {
+    furi_check(gui);
+    furi_mutex_acquire(gui->mutex, FuriWaitForever);
+    gui->input_done = seq;
+    furi_mutex_release(gui->mutex);
 }
 
 void gui_set_app_id(Gui* gui, const char* appid) {
@@ -117,18 +161,40 @@ static void gui_rpc_event(Rpc* rpc, const RpcRequest* request, void* context) {
         return;
     }
 
+    /* Refused inputs are answered at once, so the phone never waits for a
+     * screen that is not coming. Accepted ones get a number: the views sent
+     * after the application has handled it carry that number in "in". */
+    const char* refusal = NULL;
     furi_mutex_acquire(gui->mutex, FuriWaitForever);
-    if(gui->attached) {
-        gui->target.post_event(gui->target.context, &event);
+    if(!gui->attached) {
+        refusal = "no app";
+    } else if(event.vid != gui->shown_vid) {
+        refusal = "stale view"; /* the phone has, or is getting, a newer one */
+    } else {
+        event.seq = ++gui->input_seq;
+        if(event.seq > INT32_MAX) {
+            event.seq = gui->input_seq = 1; /* stays a positive JSON integer */
+        }
+        if(!gui->target.post_event(gui->target.context, &event)) {
+            refusal = "app busy";
+        }
     }
     furi_mutex_release(gui->mutex);
-    rpc_send_ok(rpc, request);
+
+    if(refusal) {
+        rpc_send_error(rpc, request, refusal);
+    } else {
+        JsonWriter* json = rpc_response_begin(rpc, request);
+        json_kv_int(json, "seq", (int32_t)event.seq);
+        rpc_response_end(rpc);
+    }
 }
 
 /* gui.sync: the phone (re)linked and wants whatever is on screen now. */
 static void gui_rpc_sync(Rpc* rpc, const RpcRequest* request, void* context) {
     Gui* gui = context;
     rpc_send_ok(rpc, request);
+    gui->view_resend = true; /* it asked: send the view even if it has not changed */
     furi_mutex_acquire(gui->mutex, FuriWaitForever);
     const bool attached = gui->attached;
     if(attached) {

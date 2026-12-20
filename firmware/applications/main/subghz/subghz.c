@@ -6,6 +6,11 @@ void subghz_format_frequency(FuriString* out, uint32_t hz) {
     furi_string_printf(out, "%lu.%02lu MHz", (unsigned long)(hz / 1000000), (unsigned long)((hz % 1000000) / 10000));
 }
 
+void subghz_frequency_text(VariableItem* item, uint8_t index, FuriString* text) {
+    UNUSED(item);
+    subghz_format_frequency(text, subghz_frequencies[index]);
+}
+
 void subghz_dialog_callback(DialogExResult result, void* context) {
     SubGhz* subghz = context;
     view_dispatcher_send_custom_event(subghz->view_dispatcher, SubGhzCustomEventDialogLeft + (uint32_t)result);

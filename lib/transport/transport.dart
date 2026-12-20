@@ -20,5 +20,10 @@ abstract class FoxTransport {
   /// Sends bytes to the device. Implementations split them to fit the link.
   Future<void> send(List<int> bytes);
 
+  /// Quick link timing while an app is open on the device, a cheaper one
+  /// otherwise. The firmware asks for the same thing from its side; this is
+  /// for phones that only listen to their own apps. Best effort, never throws.
+  Future<void> setFastLink(bool fast);
+
   Future<void> close();
 }

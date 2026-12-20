@@ -35,6 +35,11 @@ typedef struct {
 void frame_decoder_init(FrameDecoder* decoder, char* storage, size_t max_payload);
 void frame_decoder_reset(FrameDecoder* decoder);
 
+/** True while a frame has started arriving and is not complete yet. A link
+ * that stays quiet in this state lost the rest: reset the decoder, or the
+ * next frame's bytes would be taken as the end of this one. */
+bool frame_decoder_busy(const FrameDecoder* decoder);
+
 /** Feed received bytes; `callback` runs once per complete frame found in them. */
 void frame_decoder_feed(FrameDecoder* decoder, const uint8_t* data, size_t length, FrameCallback callback, void* context);
 

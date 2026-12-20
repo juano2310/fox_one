@@ -104,6 +104,10 @@ uint32_t furi_hal_bt_get_passkey(void) {
     return 0; /* a local socket, nothing to pair */
 }
 
+void furi_hal_bt_set_fast_link(bool fast) {
+    (void)fast; /* a local socket has no connection interval */
+}
+
 bool furi_hal_bt_is_connected(void) {
     pthread_mutex_lock(&client_lock);
     const bool connected = client_fd >= 0;

@@ -86,6 +86,11 @@ static void gallery_level_changed(VariableItem* item) {
     variable_item_set_current_value_text(item, gallery_levels[variable_item_get_current_value_index(item)]);
 }
 
+static void gallery_level_text(VariableItem* item, uint8_t index, FuriString* text) {
+    UNUSED(item);
+    furi_string_set(text, gallery_levels[index]);
+}
+
 static bool gallery_custom_event(void* context, uint32_t event) {
     Gallery* gallery = context;
     if(event == GalleryEventShowMenu) {
@@ -154,6 +159,7 @@ int32_t view_gallery_app(void* p) {
     VariableItem* level = variable_item_list_add(gallery->list, "Level", COUNT_OF(gallery_levels), gallery_level_changed, gallery);
     variable_item_set_current_value_index(level, 1);
     variable_item_set_current_value_text(level, gallery_levels[1]);
+    variable_item_set_values_text_callback(level, gallery_level_text);
     VariableItem* fixed = variable_item_list_add(gallery->list, "Read-only", 1, NULL, gallery);
     variable_item_set_current_value_text(fixed, "42");
     view_set_previous_callback(variable_item_list_get_view(gallery->list), gallery_back_to_menu);

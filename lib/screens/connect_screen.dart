@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../device/fox_controller.dart';
+import '../device/link_memory.dart';
 import '../theme/fox_theme.dart';
 import '../transport/ble_transport.dart';
 import '../transport/demo_transport.dart';
@@ -26,10 +27,36 @@ class _ConnectScreenState extends State<ConnectScreen> {
   StreamSubscription<List<FoxPeripheral>>? _resultSub;
   StreamSubscription<bool>? _scanningSub;
 
+  /// The board linked last; it is linked again as soon as the scan sees it,
+  /// once per visit to this screen, unless the operator unlinked.
+  String? _lastBoard;
+  bool _autoTried = false;
+
   @override
   void initState() {
     super.initState();
+    LinkMemory.lastBoard().then((String? id) {
+      if (mounted) {
+        setState(() => _lastBoard = id);
+        _autoLink();
+      }
+    });
     _startScan();
+  }
+
+  void _autoLink() {
+    final String? last = _lastBoard;
+    final FoxController controller = widget.controller;
+    if (_autoTried || last == null || !controller.autoLink || controller.link != LinkState.disconnected) {
+      return;
+    }
+    for (final FoxPeripheral peripheral in _found) {
+      if (peripheral.id == last) {
+        _autoTried = true;
+        _link(peripheral);
+        return;
+      }
+    }
   }
 
   @override
@@ -49,6 +76,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
       _resultSub ??= BleScanner.results.listen((List<FoxPeripheral> list) {
         if (mounted) {
           setState(() => _found = list);
+          _autoLink();
         }
       });
       _scanningSub ??= BleScanner.scanning.listen((bool value) {
@@ -67,11 +95,15 @@ class _ConnectScreenState extends State<ConnectScreen> {
     }
   }
 
-  void _link(FoxPeripheral peripheral) {
-    widget.controller.connect(() async {
+  Future<void> _link(FoxPeripheral peripheral) async {
+    final FoxController controller = widget.controller;
+    await controller.connect(() async {
       final FoxTransport transport = await BleTransport.open(peripheral);
       return transport;
     });
+    if (controller.link == LinkState.connected) {
+      await LinkMemory.remember(peripheral.id);
+    }
   }
 
   void _demo() {
@@ -115,7 +147,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
       rows.add(IndexRow(
         index: i + 1,
         title: peripheral.name,
-        detail: '${peripheral.rssi} dBm',
+        detail: peripheral.id == _lastBoard ? '${peripheral.rssi} dBm · last linked' : '${peripheral.rssi} dBm',
         onTap: linking ? null : () => _link(peripheral),
       ));
       rows.add(const Hairline());

@@ -110,9 +110,11 @@ class Link:
 
         return self.wait_event("gui.view", match, timeout)
 
-    def gui(self, view_event: dict, kind: str, **args):
+    def gui(self, view_event: dict, kind: str, **args) -> dict:
         answer = self.request("gui.event", vid=view_event["vid"], t=kind, **args)
         check(answer.get("ok") is True, f"gui.event {kind} accepted")
+        check(isinstance(answer.get("seq"), int) and answer["seq"] > 0, f"gui.event {kind} numbered")
+        return answer
 
 
 checks = 0
@@ -164,7 +166,7 @@ def test_system(link: Link):
     print("system")
     check(link.request("sys.ping").get("ok") is True, "sys.ping")
     info = link.request("sys.info")
-    check(info.get("name") == "Fox One" and info.get("target") == "host" and info.get("api") == 1, "sys.info identity")
+    check(info.get("name") == "Fox One" and info.get("target") == "host" and info.get("api") == 2, "sys.info identity")
     check(info.get("sd") is True, "sys.info reports the SD card")
     check(info.get("batt", {}).get("pct") == 87, "sys.info battery")
     answer = link.request("no.such.command")
@@ -192,6 +194,12 @@ def test_framing(link: Link):
     bad = b"this is not json"
     link.send_raw(bytes([SOF, len(bad), 0]) + bad)
     check(link.request("sys.ping").get("ok") is True, "link survives a bad payload")
+    # A frame whose end never comes is dropped after a quiet second, instead of
+    # taking the next request as its missing bytes.
+    cut = b'{"id":9003,"cmd":"sys.ping","pad":"' + b"x" * 40
+    link.send_raw(bytes([SOF, len(cut) + 20, 0]) + cut)
+    time.sleep(1.6)
+    check(link.request("sys.ping").get("ok") is True, "a cut-off frame does not swallow the next request")
     # A frame longer than the device accepts (2048) is dropped.
     link.send_raw(bytes([SOF, 0xFF, 0xFF]))
     check(link.request("sys.ping").get("ok") is True, "link survives an oversized frame")
@@ -210,6 +218,29 @@ def test_storage(link: Link):
     check("." not in names and ".." not in names, "storage.list hides . and ..")
     check(link.request("storage.list", path="/../..").get("err") == "bad path", "path escape is refused")
     check(link.request("storage.list", path="/missing").get("err") == "not found", "missing folder")
+    check(root.get("more") is False, "a short folder comes in one page")
+    # "/ext" is the card's name on a Flipper; it lists the same folder.
+    ext = link.request("storage.list", path="/ext")
+    check({entry["n"] for entry in ext.get("entries", [])} == set(names), "/ext is the card")
+    check("subghz" in {e["n"] for e in link.request("storage.list", path="/ext/").get("entries", [])}, "/ext/ too")
+    # A long folder comes in pages that fit a frame, whatever the names.
+    crowd = os.path.join(SD_DIR, "crowd")
+    os.makedirs(crowd, exist_ok=True)
+    for number in range(150):
+        with open(os.path.join(crowd, f"{number:03d}_" + "n" * 200), "w") as entry:
+            entry.write("x")
+    seen, pages, start_at = [], 0, 0
+    while pages < 20:
+        page = link.request("storage.list", path="/crowd", **({"from": start_at} if start_at else {}))
+        check(page.get("ok") is True, "storage.list page")
+        seen += [entry["n"] for entry in page.get("entries", [])]
+        start_at, pages = len(seen), pages + 1
+        if not page.get("more"):
+            break
+    check(len(seen) == 150 and len(set(seen)) == 150 and pages > 1, f"150 long names in {pages} pages, none twice")
+    for name in os.listdir(crowd):
+        os.remove(os.path.join(crowd, name))
+    os.rmdir(crowd)
 
 
 def test_gallery(link: Link):
@@ -227,8 +258,9 @@ def test_gallery(link: Link):
     link.gui(dialog, "button", b="right")
     updated = link.wait_view("dialog", text="Last button: right\nPresses: 1")
     check(updated["vid"] == dialog["vid"], "vid stays on a content update")
-    # An event for a view that is no longer shown is ignored.
-    link.gui(menu, "select", i=index["Loading"])
+    # An event for a view that is no longer shown is refused, and says why.
+    stale = link.request("gui.event", vid=menu["vid"], t="select", i=index["Loading"])
+    check(stale.get("ok") is False and stale.get("err") == "stale view", "input for an old view is refused")
     link.gui(dialog, "button", b="left")
     link.wait_view("dialog", text="Last button: left\nPresses: 2")
     link.gui(dialog, "back")
@@ -266,12 +298,20 @@ def test_gallery(link: Link):
     level = var_list["view"]["items"][0]
     check((level["l"], level["v"], level["n"], level["c"]) == ("Level", "Medium", 3, 1), "list row")
     check(var_list["view"]["items"][1]["n"] == 1, "read-only row")
+    check(level.get("vals") == ["Low", "Medium", "High"], "a row names all its values")
+    check("vals" not in var_list["view"]["items"][1], "a read-only row has no value list")
     link.gui(var_list, "change", i=0, c=2)
     changed = link.wait_event("gui.view", lambda e: e["view"] and e["view"]["type"] == "var_list" and e["view"]["items"][0]["c"] == 2)
     check(changed["view"]["items"][0]["v"] == "High", "list value changes")
-    link.gui(var_list, "change", i=0, c=7)
+    # Every input is acknowledged by a view that carries its number, also when
+    # nothing on screen changes.
+    same = link.gui(var_list, "change", i=0, c=2)
+    acked = link.wait_event("gui.view", lambda e: e.get("in", 0) >= same["seq"], timeout=2)
+    check(acked["view"]["items"][0]["c"] == 2 and acked["vid"] == var_list["vid"], "an input that changes nothing is acknowledged")
+    ignored = link.gui(var_list, "change", i=0, c=7)
     link.gui(var_list, "change", i=9, c=0)
     check(link.request("sys.ping").get("ok") is True, "out-of-range list input is ignored")
+    check(link.wait_event("gui.view", lambda e: e.get("in", 0) >= ignored["seq"], timeout=2) is not None, "ignored input is acknowledged too")
     link.gui(var_list, "back")
     menu = link.wait_view("submenu")
 
@@ -284,8 +324,13 @@ def test_gallery(link: Link):
     check(link.request("app.start", app="nfc").get("err") == "busy", "second app is refused")
     link.gui(loading, "back")
     menu = link.wait_view("submenu")
-    link.gui(menu, "back")
-    expect_closed(link, "view_gallery")
+    back = link.gui(menu, "back")
+    closed = link.wait_view(None)
+    check(closed.get("in", 0) >= back["seq"], "the empty view acknowledges the input that closed the app")
+    state = link.wait_event("app.state", lambda e: e["app"] == "view_gallery" and e["running"] is False)
+    check(state is not None, "view_gallery reported closed")
+    nobody = link.request("gui.event", vid=closed["vid"], t="back")
+    check(nobody.get("ok") is False and nobody.get("err") == "no app", "input with no app open is refused")
 
 
 def test_subghz(link: Link):
@@ -300,6 +345,18 @@ def test_subghz(link: Link):
     meter = link.wait_view("var_list")
     rows = {row["l"]: row for row in meter["view"]["items"]}
     print("   meter rows:", {label: row["v"] for label, row in rows.items()})
+    check(rows["Frequency"].get("vals") == ["315.00 MHz", "433.92 MHz", "868.35 MHz", "915.00 MHz"], "frequency row names its values")
+    # A reading that has not changed is not sent again.
+    readings = []
+    deadline = time.time() + 3
+    while time.time() < deadline:
+        try:
+            event = link.wait_event("gui.view", lambda e: e["view"] and e["view"]["type"] == "var_list", timeout=1)
+        except TimeoutError:
+            continue
+        readings.append(json.dumps([event.get("in"), event["view"]]))
+    check(len(readings) >= 2, "the meter keeps reading")
+    check(all(a != b for a, b in zip(readings, readings[1:])), "no view is sent twice in a row")
     # The simulated radio bursts to about -48 dBm for 0.6 s in every 4 s.
     seen = set()
     deadline = time.time() + 6
@@ -637,6 +694,16 @@ def test_reconnect(port: int, link: Link) -> Link:
     check(again["vid"] == first["vid"] and again["app"] == "view_gallery", "the running app is still on screen")
     link.request("app.exit")
     expect_closed(link, "view_gallery")
+    # An app left with no phone is closed after a while (3 s in the host build,
+    # 5 min on the board), so its radio does not run for nobody.
+    start(link, "view_gallery")
+    link.wait_view("submenu")
+    link.close()
+    time.sleep(5.5)
+    link = Link(port)
+    check(link.request("gui.sync").get("ok") is True, "gui.sync after a long absence")
+    check(link.wait_view(None)["view"] is None, "the app was closed while no phone was linked")
+    check(log_has("No phone for 3 s: closing"), "the log says why")
     # Start and stop quickly a few times: nothing may leak or deadlock.
     for _ in range(15):
         start(link, "about")

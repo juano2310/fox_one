@@ -1,6 +1,11 @@
 /// Plain data models for the messages in docs/PROTOCOL.md.
 library;
 
+/// The protocol version this app speaks (`api` in `sys.info`). Version 2 adds
+/// to version 1 without changing it, so this app also works with firmware
+/// that reports 1; it then waits for screens the way version 1 allows.
+const int kProtocolApi = 2;
+
 int _asInt(Object? value, [int fallback = 0]) {
   if (value is int) {
     return value;
@@ -153,7 +158,21 @@ class RemoteView {
   }
 }
 
+/// The last input the firmware had handled when it sent a `gui.view` (its
+/// `in` field), or 0 from firmware that does not report it.
+int inputDoneOf(Map<String, dynamic> event) => _asInt(event['in']);
+
 int itemInt(Map<String, dynamic> item, String key, [int fallback = 0]) => _asInt(item[key], fallback);
+
+/// The names of all of a `var_list` row's values (`vals`), or null when the
+/// row does not list them. Only a list with one name per value counts.
+List<String>? itemValues(Map<String, dynamic> item) {
+  final Object? raw = item['vals'];
+  if (raw is! List || raw.length != _asInt(item['n'], 1) || raw.length < 2) {
+    return null;
+  }
+  return <String>[for (final Object? value in raw) _asString(value)];
+}
 
 String itemString(Map<String, dynamic> item, String key, [String fallback = '']) =>
     _asString(item[key], fallback);

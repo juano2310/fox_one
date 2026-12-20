@@ -124,7 +124,7 @@ class FoxToolbox {
     WingmanTool(
       name: 'set_option',
       description: 'Change a settings row to a value, for example row Frequency, value 868.35 MHz. '
-          'Steps through the row\'s choices until the value shows.',
+          'Use one of the row\'s choices when the screen lists them.',
       parameters: _schema(
         <String, Object?>{'row': _string('Row name'), 'value': _string('The value as Fox One writes it')},
         <String>['row', 'value'],
@@ -383,9 +383,35 @@ Apps on this Fox One: $apps.''';
     if (count <= 1) {
       throw _Refused('$name cannot be changed. It shows ${itemString(view.items[row], 'v')}.');
     }
+    final List<String>? values = itemValues(view.items[row]);
+    if (values != null) {
+      // The row names its values: one step straight to the one asked for.
+      int at = -1;
+      for (int i = 0; i < values.length && at < 0; i++) {
+        if (valueMatches(values[i], want)) {
+          at = i;
+        }
+      }
+      if (at < 0) {
+        throw _Refused('$name has no value "$want". Choices: ${values.join(', ')}.');
+      }
+      if (itemInt(view.items[row], 'c') != at) {
+        final int seq = await _send(view, 'change', <String, Object?>{'i': row, 'c': at});
+        await _waitFor(() {
+          final RemoteView? latest = fox.view;
+          return _handled(seq, view) ||
+              (latest != null && latest.items.length > row && itemInt(latest.items[row], 'c') == at);
+        }, const Duration(seconds: 2));
+      }
+      final RemoteView? now = fox.view;
+      if (now == null || now.vid != view.vid || now.items.length <= row) {
+        throw _Refused('The screen changed while setting $name.');
+      }
+      return _screen(note: '$name is now ${itemString(now.items[row], 'v')}.');
+    }
+    // Firmware that does not list the values: step through them. At most one
+    // full turn; the last step puts the row back where it started.
     final List<String> seen = <String>[];
-    // At most one full turn through the choices; the last step puts the row
-    // back where it started.
     final int steps = min(count, 64);
     for (int step = 0; step <= steps; step++) {
       final RemoteView? current = fox.view;
@@ -402,11 +428,12 @@ Apps on this Fox One: $apps.''';
       }
       seen.add(value);
       final int next = (itemInt(item, 'c') + 1) % count;
-      await fox.request('gui.event', <String, Object?>{'vid': current.vid, 't': 'change', 'i': row, 'c': next});
+      final int seq = await _send(current, 'change', <String, Object?>{'i': row, 'c': next});
       await _waitFor(() {
         final RemoteView? latest = fox.view;
         return latest == null ||
             latest.vid != current.vid ||
+            (seq > 0 && fox.inputDone >= seq) ||
             (latest.items.length > row && itemInt(latest.items[row], 'c') == next);
       }, const Duration(seconds: 2));
     }
@@ -437,27 +464,39 @@ Apps on this Fox One: $apps.''';
     return ToolOutcome(<String, Object?>{'closed': name}, 'Closed $name.');
   }
 
+  /// More than this many entries would crowd out the model's context.
+  static const int _listMax = 200;
+
   Future<ToolOutcome> _listFiles(Map<String, dynamic> args) async {
     final String path = _folder(args['path']);
-    final Map<String, dynamic> reply = await fox.request('storage.list', <String, Object?>{'path': path});
     final List<Map<String, Object?>> entries = <Map<String, Object?>>[];
     final List<String> lines = <String>[];
-    final Object? raw = reply['entries'];
-    if (raw is List) {
-      for (final Object? item in raw) {
-        if (item is! Map<String, dynamic>) {
-          continue;
+    bool more = true;
+    // A long folder comes in pages ("more"); each asks from where the last stopped.
+    while (more && entries.length < _listMax) {
+      final Map<String, dynamic> reply = await fox.request('storage.list', <String, Object?>{
+        'path': path,
+        if (entries.isNotEmpty) 'from': entries.length,
+      });
+      final Object? raw = reply['entries'];
+      final int before = entries.length;
+      if (raw is List) {
+        for (final Object? item in raw) {
+          if (item is! Map<String, dynamic>) {
+            continue;
+          }
+          final String name = itemString(item, 'n');
+          final bool folder = item['d'] == true;
+          final int bytes = itemInt(item, 's');
+          entries.add(<String, Object?>{'name': name, 'type': folder ? 'folder' : 'file', if (!folder) 'bytes': bytes});
+          lines.add(folder ? '$name/' : '$name  ${_size(bytes)}');
         }
-        final String name = itemString(item, 'n');
-        final bool folder = item['d'] == true;
-        final int bytes = itemInt(item, 's');
-        entries.add(<String, Object?>{'name': name, 'type': folder ? 'folder' : 'file', if (!folder) 'bytes': bytes});
-        lines.add(folder ? '$name/' : '$name  ${_size(bytes)}');
       }
+      more = reply['more'] == true && entries.length > before;
     }
     return ToolOutcome(
-      <String, Object?>{'path': path, 'entries': entries},
-      lines.isEmpty ? '$path is empty.' : lines.join('\n'),
+      <String, Object?>{'path': path, 'entries': entries, if (more) 'note': 'There are more than ${entries.length} entries; only these are listed.'},
+      lines.isEmpty ? '$path is empty.' : <String>[...lines, if (more) '…'].join('\n'),
     );
   }
 
@@ -471,6 +510,26 @@ Apps on this Fox One: $apps.''';
     return view;
   }
 
+  /// Sends one input to [view] and returns the number the firmware gave it,
+  /// or 0 from firmware older than protocol 2.
+  Future<int> _send(RemoteView view, String type, [Map<String, Object?> fields = const <String, Object?>{}]) async {
+    final Map<String, Object?> args = <String, Object?>{'vid': view.vid, 't': type};
+    args.addAll(fields);
+    final Map<String, dynamic> reply = await fox.request('gui.event', args);
+    final Object? seq = reply['seq'];
+    return seq is int ? seq : 0;
+  }
+
+  /// Whether the screen now shows what input [seq] on [view] led to. Without
+  /// a number (old firmware) only a change of view tells.
+  bool _handled(int seq, RemoteView view) {
+    final RemoteView? now = fox.view;
+    if (now == null || now.vid != view.vid) {
+      return true;
+    }
+    return seq > 0 && fox.inputDone >= seq;
+  }
+
   /// Sends one input to [view] and returns the screen it leads to.
   Future<ToolOutcome> _event(
     RemoteView view,
@@ -478,10 +537,8 @@ Apps on this Fox One: $apps.''';
     Map<String, Object?> fields = const <String, Object?>{},
     Duration? wait,
   ]) async {
-    final Map<String, Object?> args = <String, Object?>{'vid': view.vid, 't': type};
-    args.addAll(fields);
-    await fox.request('gui.event', args);
-    await _waitFor(() => fox.view == null || fox.view!.vid != view.vid, wait);
+    final int seq = await _send(view, type, fields);
+    await _waitFor(() => _handled(seq, view), wait);
     if (fox.view == null && fox.runningApp != null) {
       // The app is closing: the empty view comes first, then the app.state
       // event. Wait for it, so the screen is not reported as "starting".
@@ -548,6 +605,14 @@ Apps on this Fox One: $apps.''';
         return 'Another app is open on Fox One. Close it first.';
       case 'no answer':
         return 'Fox One did not answer.';
+      case 'stale view':
+        return 'The screen changed before that arrived. Call read_screen, then try again.';
+      case 'no app':
+        return 'No app is open on Fox One. Use open_app first.';
+      case 'app busy':
+        return 'Fox One is busy. Call read_screen with wait_seconds 3, then try again.';
+      case 'reply too large':
+        return 'Fox One\'s answer was too large to send.';
       default:
         return '${e.command} failed: ${e.reason}.';
     }
@@ -611,6 +676,7 @@ Map<String, Object?> describeScreen(FoxController fox) {
             'row': itemString(item, 'l'),
             'value': itemString(item, 'v'),
             if (itemInt(item, 'n', 1) > 1) 'adjustable': true,
+            if (itemValues(item) != null) 'choices': itemValues(item),
           },
       ];
       out['next'] = 'set_option changes an adjustable row; read_screen with wait_seconds gives fresh readings';

@@ -27,8 +27,24 @@ Uint8List encodeFrame(Map<String, Object?> message) {
 
 /// Incremental frame decoder. Feed it whatever the transport delivers and it
 /// returns the complete messages found so far.
+///
+/// A frame whose end does not arrive within [staleAfter] of its last bytes is
+/// dropped when the next bytes come in: the device stopped sending it (a link
+/// hiccup, a send that failed half way), and its declared length would
+/// otherwise swallow the next message.
 class FrameDecoder {
+  FrameDecoder({this.staleAfter = const Duration(seconds: 3), DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
+
+  /// The firmware retries a stalled notification for up to 2 s, so a pause
+  /// longer than that inside a frame means the rest is lost.
+  final Duration staleAfter;
+  final DateTime Function() _clock;
   final List<int> _buffer = <int>[];
+  DateTime? _lastBytes;
+
+  /// Incomplete frames dropped because the rest never came.
+  int staleFrames = 0;
 
   /// Bytes skipped while looking for a frame start.
   int droppedBytes = 0;
@@ -37,6 +53,13 @@ class FrameDecoder {
   int badFrames = 0;
 
   List<Map<String, dynamic>> add(List<int> chunk) {
+    final DateTime now = _clock();
+    final DateTime? last = _lastBytes;
+    if (_buffer.isNotEmpty && last != null && now.difference(last) > staleAfter) {
+      staleFrames += 1;
+      _buffer.clear();
+    }
+    _lastBytes = now;
     _buffer.addAll(chunk);
     final List<Map<String, dynamic>> messages = <Map<String, dynamic>>[];
 

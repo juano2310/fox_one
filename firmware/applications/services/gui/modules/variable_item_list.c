@@ -11,6 +11,7 @@ struct VariableItem {
     uint8_t values_count;
     uint8_t current_value_index;
     VariableItemChangeCallback change_callback;
+    VariableItemValueTextCallback values_callback;
     void* context;
 };
 
@@ -21,6 +22,7 @@ struct VariableItemList {
     size_t count;
     VariableItemListEnterCallback enter_callback;
     void* enter_context;
+    FuriString* scratch; /* value texts while serializing */
 };
 
 static void variable_item_list_serialize(JsonWriter* json, void* context) {
@@ -37,6 +39,16 @@ static void variable_item_list_serialize(JsonWriter* json, void* context) {
         json_kv_string(json, "v", furi_string_get_cstr(item->value_text));
         json_kv_int(json, "n", item->values_count);
         json_kv_int(json, "c", item->current_value_index);
+        if(item->values_callback && item->values_count > 1 && item->values_count <= VARIABLE_ITEM_VALUES_MAX) {
+            json_key(json, "vals");
+            json_array_begin(json);
+            for(uint8_t value = 0; value < item->values_count; value++) {
+                furi_string_reset(list->scratch);
+                item->values_callback((VariableItem*)item, value, list->scratch);
+                json_string(json, furi_string_get_cstr(list->scratch));
+            }
+            json_array_end(json);
+        }
         json_object_end(json);
     }
     json_array_end(json);
@@ -74,6 +86,7 @@ VariableItemList* variable_item_list_alloc(void) {
     VariableItemList* list = calloc(1, sizeof(VariableItemList));
     furi_check(list);
     list->header = furi_string_alloc();
+    list->scratch = furi_string_alloc();
     list->view = view_alloc();
     view_set_context(list->view, list);
     view_set_serialize_callback(list->view, variable_item_list_serialize);
@@ -85,6 +98,7 @@ void variable_item_list_free(VariableItemList* list) {
     furi_check(list);
     variable_item_list_reset(list);
     furi_string_free(list->header);
+    furi_string_free(list->scratch);
     view_free(list->view);
     free(list);
 }
@@ -128,6 +142,7 @@ VariableItem* variable_item_list_add(
     item->values_count = values_count ? values_count : 1;
     item->current_value_index = 0;
     item->change_callback = change_callback;
+    item->values_callback = NULL;
     item->context = context;
     view_commit(list->view);
     return item;
@@ -154,6 +169,12 @@ void variable_item_set_current_value_text(VariableItem* item, const char* curren
 uint8_t variable_item_get_current_value_index(VariableItem* item) {
     furi_check(item);
     return item->current_value_index;
+}
+
+void variable_item_set_values_text_callback(VariableItem* item, VariableItemValueTextCallback callback) {
+    furi_check(item);
+    item->values_callback = callback;
+    view_commit(item->list->view);
 }
 
 void* variable_item_get_context(VariableItem* item) {

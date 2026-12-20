@@ -69,7 +69,7 @@ void main() {
       expect(outcome.data['error'], contains('open_app'));
     });
 
-    test('set_option steps a row until the value shows', () async {
+    test('set_option goes straight to a value the row names', () async {
       await call('open_app', <String, dynamic>{'app': 'subghz'});
       await call('select', <String, dynamic>{'item': 'RSSI meter'});
       final ToolOutcome outcome = await call('set_option', <String, dynamic>{'row': 'frequency', 'value': '868.35'});
@@ -85,6 +85,26 @@ void main() {
       expect(outcome.ok, isFalse);
       expect(outcome.data['error'], contains('915.00 MHz'));
       expect(fox.view?.items.first['v'], '433.92 MHz');
+    });
+
+    test('a settings screen lists the choices of each row that names them', () async {
+      await call('open_app', <String, dynamic>{'app': 'subghz'});
+      final ToolOutcome outcome = await call('select', <String, dynamic>{'item': 'RSSI meter'});
+      final List<Object?> rows = outcome.data['rows']! as List<Object?>;
+      final Map<String, Object?> frequency = rows.first! as Map<String, Object?>;
+      expect(frequency['choices'], <String>['315.00 MHz', '433.92 MHz', '868.35 MHz', '915.00 MHz']);
+      expect((rows[1]! as Map<String, Object?>).containsKey('choices'), isFalse);
+    });
+
+    test('an input that leaves the screen as it was returns once Fox One has handled it', () async {
+      await call('open_app', <String, dynamic>{'app': 'subghz'});
+      await call('select', <String, dynamic>{'item': 'RSSI meter'});
+      final Stopwatch watch = Stopwatch()..start();
+      // Tapping a read-only row does nothing on Fox One; the answer says it is done.
+      final ToolOutcome outcome = await call('select', <String, dynamic>{'item': 'RSSI'});
+      expect(outcome.ok, isTrue);
+      expect(outcome.data['screen'], 'settings');
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
     });
 
     test('set_option refuses a read-only row', () async {

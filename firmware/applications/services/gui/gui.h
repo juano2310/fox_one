@@ -41,6 +41,7 @@ typedef enum {
 
 typedef struct {
     uint32_t vid; /* the view the phone was showing when the user acted */
+    uint32_t seq; /* numbers the input; pass it to gui_input_done() once handled */
     GuiRemoteEventType type;
     int32_t index;
     int32_t choice;
@@ -57,7 +58,7 @@ typedef void (*GuiSerializeCallback)(JsonWriter* json, void* context);
  * threads and must only queue work for the application's own thread.
  */
 typedef struct {
-    void (*post_event)(void* context, const GuiRemoteEvent* event);
+    bool (*post_event)(void* context, const GuiRemoteEvent* event); /* false: no room, input lost */
     void (*request_update)(void* context); /* send the current view again */
     void (*request_stop)(void* context); /* close the application */
     void* context;
@@ -71,6 +72,13 @@ void gui_detach(Gui* gui, void* context);
 
 /** Send a view to the phone. `serialize` NULL means "nothing on screen". */
 void gui_send_view(Gui* gui, uint32_t vid, GuiSerializeCallback serialize, void* context);
+
+/**
+ * Used by the ViewDispatcher: input `seq` has been handled. Every view sent
+ * from now on says so (its "in" field), which is how the phone knows an input
+ * took effect even when the screen looks the same afterwards.
+ */
+void gui_input_done(Gui* gui, uint32_t seq);
 
 /** Used by the loader: the id reported to the phone with every view. */
 void gui_set_app_id(Gui* gui, const char* appid);

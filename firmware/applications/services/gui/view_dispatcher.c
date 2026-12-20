@@ -71,13 +71,15 @@ static void view_dispatcher_view_updated(View* view, void* context) {
     }
 }
 
-static void view_dispatcher_remote_post(void* context, const GuiRemoteEvent* event) {
+static bool view_dispatcher_remote_post(void* context, const GuiRemoteEvent* event) {
     ViewDispatcher* vd = context;
     ViewDispatcherMessage message = {.type = ViewDispatcherMessageRemote};
     message.remote = *event;
     if(furi_message_queue_put(vd->queue, &message, 100) != FuriStatusOk) {
         FURI_LOG_W(TAG, "Event queue full, input dropped");
+        return false;
     }
+    return true;
 }
 
 static void view_dispatcher_remote_update(void* context) {
@@ -287,6 +289,9 @@ void view_dispatcher_run(ViewDispatcher* vd) {
             break;
         case ViewDispatcherMessageRemote:
             running = view_dispatcher_handle_remote(vd, &message.remote);
+            /* The next view tells the phone this input is done, changed screen or not. */
+            gui_input_done(vd->gui, message.remote.seq);
+            vd->dirty = true;
             break;
         case ViewDispatcherMessageUpdate:
             vd->update_queued = false;

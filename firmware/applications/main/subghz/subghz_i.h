@@ -82,6 +82,8 @@ typedef struct {
 extern const uint32_t subghz_frequencies[SUBGHZ_FREQUENCY_COUNT];
 
 void subghz_format_frequency(FuriString* out, uint32_t hz);
+/* Names the values of a Frequency row (variable_item_set_values_text_callback). */
+void subghz_frequency_text(VariableItem* item, uint8_t index, FuriString* text);
 /* Sends DialogLeft/Center/Right as custom events; context is the SubGhz. */
 void subghz_dialog_callback(DialogExResult result, void* context);
 /* Show a short message, then return to `return_scene`. */
