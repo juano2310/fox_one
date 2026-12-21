@@ -121,16 +121,16 @@ the board's log. The speed must stay at 115200.
 |---|---|
 | Link, `rpc`, `gui`, `loader`, view modules | Working in the host build |
 | Bluetooth | Passkey pairing, bonding, encrypted link |
-| Sub-GHz | Read decodes Princeton keys (PT2262, EV1527 and the like). Save, Saved, Send and Delete on `.sub` files. RSSI meter and radio probe |
+| Sub-GHz | Read decodes Princeton keys (PT2262, EV1527 and the like). Save, Saved, Send and Delete on `.sub` files. RSSI meter and radio probe. Flipper's `furi_hal_subghz` API (presets, custom presets, packets, async RX/TX) and `subghz_devices` over both radios |
 | Infrared | Learn, save to `.ir` remote files, send. NEC, NECext and Samsung32 are decoded; other signals are kept and sent raw |
-| 125 kHz RFID | Reads EM4100 tags and keeps them as `.rfid` files |
+| 125 kHz RFID | Reads EM4100 tags, keeps them as `.rfid` files and writes them to T5577 tags. Flipper's `furi_hal_rfid`, `t5577`, ProtocolDict and `LFRFIDWorker` APIs |
 | NFC | Reads the UID, ATQA and SAK of an ISO 14443-A card through the PN532 |
-| iButton | Reads the ROM of a 1-Wire key |
+| iButton | Reads a 1-Wire key, saves it as a `.ibtn` file, writes it to RW1990/RW2004/TM2004 blanks and emulates a DS1990. Flipper's `one_wire`, `ibutton_protocols` and `iButtonWorker` APIs |
 | Zigbee / Thread | Lists the networks that answer a beacon request and measures channel energy |
 | Files | Browses the SD card |
 
 Saved files use Flipper's formats and folders (`/subghz`, `/infrared`,
-`/lfrfid`), so cards can be swapped with a Flipper. Files of a kind this
+`/lfrfid`, `/ibutton`), so cards can be swapped with a Flipper. Files of a kind this
 firmware does not handle yet are listed and refused with a message.
 
 ### What works where
@@ -148,8 +148,13 @@ Expect to tune timing and levels at bring-up.
   FSK and raw recordings are not handled.
 - Sending is limited to 304.10 to 321.95, 433.05 to 434.79, 868.00 to 868.60
   and 902 to 928 MHz. Which of those you may use depends on where you are.
-- The RFID front end is a reader. Tags are read and stored, not emulated or
-  written.
+- The RFID front end is a reader. Tags are read, stored and written to
+  T5577s, not emulated; only the EM4100 family is decoded.
+- iButton handles Dallas ROMs (DS1990 and compatibles), not memory keys or
+  Cyfral/Metakom.
+
+What the radio and contact APIs cover, how they map to Flipper's and what
+needs checking on a board: [docs/hardware/radio.md](../docs/hardware/radio.md).
 - Infrared has no universal remotes library.
 - NFC stops at the card's identity; it does not read or emulate card contents.
 - The Zigbee / Thread app observes. It does not join networks or decode traffic.
