@@ -85,8 +85,22 @@ void flipper_format_rewind(FlipperFormat* format) {
     format->cursor = 0;
 }
 
+/* Flipper apps name card files "/ext/...". On the board the card is mounted
+ * there; the PC build passes its card folder in FURI_HAL_SD_MOUNT_POINT, and
+ * such paths are moved into it. */
+static FILE* open_path(const char* path, const char* mode) {
+#ifdef FURI_HAL_SD_MOUNT_POINT
+    if(strncmp(path, "/ext/", 5) == 0 && strcmp(FURI_HAL_SD_MOUNT_POINT, "/ext") != 0) {
+        char mapped[512];
+        snprintf(mapped, sizeof(mapped), "%s%s", FURI_HAL_SD_MOUNT_POINT, path + 4);
+        return fopen(mapped, mode);
+    }
+#endif
+    return fopen(path, mode);
+}
+
 bool flipper_format_load(FlipperFormat* format, const char* path) {
-    FILE* file = fopen(path, "rb");
+    FILE* file = open_path(path, "rb");
     if(!file) {
         return false;
     }
@@ -110,7 +124,7 @@ bool flipper_format_load(FlipperFormat* format, const char* path) {
 }
 
 bool flipper_format_save(const FlipperFormat* format, const char* path) {
-    FILE* file = fopen(path, "wb");
+    FILE* file = open_path(path, "wb");
     if(!file) {
         return false;
     }

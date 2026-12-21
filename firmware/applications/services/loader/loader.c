@@ -226,6 +226,7 @@ int32_t loader_srv(void* p) {
         gui_set_app_id(loader->gui, "");
         furi_mutex_release(loader->mutex);
         bt_set_fast_link(loader->bt, false);
+        bt_app_closed(loader->bt);
         loader_send_state(loader, app->appid, false);
     }
     return 0;

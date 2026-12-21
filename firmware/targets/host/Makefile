@@ -34,7 +34,14 @@ LDFLAGS := -pthread $(SANITIZE)
 # furi: the parts that do not touch the RTOS; port/furi_port.c is the rest.
 FURI_SOURCES := $(ROOT)/furi/core/string.c $(ROOT)/furi/core/record.c $(ROOT)/furi/core/pubsub.c \
 	$(ROOT)/furi/furi.c $(ROOT)/furi/flipper.c $(HOST)/port/furi_port.c
-LIB_SOURCES := $(filter-out $(ROOT)/lib/test/% $(ROOT)/lib/toolbox/test/%,$(shell find $(ROOT)/lib -name '*.c'))
+# furi without flipper.c (the app registry), so a lib unit test can link the
+# libraries that now use furi (strings, check, threads) without the firmware.
+FURI_TEST_SOURCES := $(ROOT)/furi/core/string.c $(ROOT)/furi/core/record.c \
+	$(ROOT)/furi/core/pubsub.c $(ROOT)/furi/furi.c $(HOST)/port/furi_port.c
+# Each lib/**/test/test_<name>.c is a unit test, built with every library into build_host/test_<name>.
+LIB_SOURCES := $(shell find $(ROOT)/lib -name '*.c' -not -path '*/test/*')
+LIB_TESTS := $(filter-out %/test_toolbox.c,$(shell find $(ROOT)/lib -path '*/test/test_*.c'))
+LIB_TEST_BINARIES := $(patsubst %.c,$(BUILD)/%,$(notdir $(LIB_TESTS)))
 APP_SOURCES := $(shell find $(ROOT)/applications -name '*.c')
 APP_MANIFESTS := $(shell find $(ROOT)/applications -name application.fam)
 HAL_SOURCES := $(wildcard $(HOST)/furi_hal/*.c)
@@ -71,13 +78,15 @@ $(BUILD)/test_toolbox: $(ROOT)/lib/toolbox/test/test_toolbox.c $(wildcard $(ROOT
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -I$(ROOT)/lib/toolbox $^ $(LDFLAGS) -o $@
 
-$(BUILD)/test_signals: $(ROOT)/lib/test/test_signals.c $(LIB_SOURCES)
+vpath test_%.c $(sort $(dir $(LIB_TESTS)))
+
+$(BUILD)/test_%: test_%.c $(LIB_SOURCES) $(FURI_TEST_SOURCES)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $^ $(LDFLAGS) -o $@
 
-unit: $(BUILD)/test_toolbox $(BUILD)/test_signals
+unit: $(BUILD)/test_toolbox $(LIB_TEST_BINARIES)
 	$(BUILD)/test_toolbox
-	cd $(BUILD) && ./test_signals
+	cd $(BUILD) && for test in $(notdir $(LIB_TEST_BINARIES)); do ./$$test || exit 1; done
 
 test: unit all card
 	$(PYTHON) $(ROOT)/scripts/host_test.py $(BUILD)/fox_one_host

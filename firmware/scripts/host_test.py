@@ -32,6 +32,20 @@ class Link:
         self.next_id = 1
         self.events = []
 
+    def wait_ready(self, timeout: float = 10):
+        """The link is up as soon as the bt service listens, before the other
+        services have started: wait until the loader (started last) answers."""
+        deadline = time.time() + timeout
+        while True:
+            try:
+                if "apps" in self.request("app.list", timeout=0.5):
+                    return
+            except TimeoutError:
+                pass
+            if time.time() > deadline:
+                raise TimeoutError("the firmware did not finish starting")
+            time.sleep(0.05)
+
     def close(self):
         self.sock.close()
 
@@ -123,13 +137,27 @@ SD_DIR = ""  # the folder the host build uses as its SD card
 LOG_PATH = ""
 
 
+def read_log() -> str:
+    """The firmware's log so far. Reading a file while it is written can fail
+    for a moment on some file systems (WSL's /mnt/c): that reads as empty."""
+    try:
+        with open(LOG_PATH) as log:
+            return log.read()
+    except OSError:
+        return ""
+
+
 def log_has(text: str) -> bool:
     """True once the firmware's log contains `text` (it is written a moment after the event)."""
-    deadline = time.time() + 2
+    return log_count(text, 1)
+
+
+def log_count(text: str, at_least: int, timeout: float = 2) -> bool:
+    """True once `text` appears at least `at_least` times in the firmware's log."""
+    deadline = time.time() + timeout
     while True:
-        with open(LOG_PATH) as log:
-            if text in log.read():
-                return True
+        if read_log().count(text) >= at_least:
+            return True
         if time.time() > deadline:
             return False
         time.sleep(0.05)
@@ -611,7 +639,38 @@ def test_lfrfid(link: Link):
     check(link.wait_view("popup")["view"]["text"] == "Deleted" and not os.path.exists(path), "tag deleted")
     empty = link.wait_view("dialog", header="Saved", timeout=4)
     link.gui(empty, "button", b="center")
+    menu = link.wait_view("submenu")
+
+    # Write a tag saved by a Flipper to the simulated T5577 (LFRFIDWorker,
+    # t5577_write), then read the tag: it answers with the new number.
+    gate = os.path.join(SD_DIR, "lfrfid", "Gate.rfid")
+    with open(gate, "w") as file:
+        file.write("Filetype: Flipper RFID key\nVersion: 1\nKey type: EM4100\nData: 0A 0B 0C 0D 0E\n")
+    link.gui(menu, "select", i=1)
+    listing = link.wait_view("submenu", header="Saved")
+    link.gui(listing, "select", i=0)
+    info = link.wait_view("dialog")
+    check(info["view"].get("right") == "Write", "saved tag can be written")
+    link.gui(info, "button", b="right")
+    link.wait_view("loading")
+    written = link.wait_view("popup", timeout=10)
+    check(written["view"]["text"] == "Written", "T5577 written and verified")
+    link.wait_event("notify", timeout=2)
+    info = link.wait_view("dialog", timeout=4)
+    link.gui(info, "back")
+    listing = link.wait_view("submenu", header="Saved")
+    link.gui(listing, "back")
+    menu = link.wait_view("submenu")
+    link.gui(menu, "select", i=0)
+    link.wait_view("loading")
+    check(link.wait_event("notify", timeout=5)["seq"] == "success", "notify on the written tag")
+    log = open(LOG_PATH, errors="replace").read()
+    check("T5577 block 0 = 00148040" in log, "T5577 configured as an EM4100")
+    info = link.wait_view("dialog")
+    check("ID 0A 0B 0C 0D 0E" in info["view"]["text"], "the tag reads back as written")
+    link.gui(info, "back")
     link.wait_view("submenu")
+    os.remove(gate)
     link.request("app.exit")
     expect_closed(link, "lfrfid")
 
@@ -657,6 +716,33 @@ def test_small_apps(link: Link):
     result = link.wait_view("dialog", timeout=8)
     # The serial is shown most significant byte first, as printed on a key.
     check("EF BE AD DE" in result["view"]["text"] and result["view"]["header"] == "DS1990A", "iButton key read")
+    view = result["view"]
+    check((view.get("left"), view.get("center"), view.get("right")) == ("Emulate", "Save", "Write"), "iButton key actions")
+
+    def dialog_with(text):
+        return lambda e: e["view"] is not None and e["view"]["type"] == "dialog" and text in e["view"]["text"]
+
+    # Save: Flipper's .ibtn format
+    link.gui(result, "button", b="center")
+    result = link.wait_event("gui.view", dialog_with("Saved as Key_0000EFBEADDE"))
+    path = os.path.join(SD_DIR, "ibutton", "Key_0000EFBEADDE.ibtn")
+    content = open(path).read() if os.path.exists(path) else ""
+    check(content == "Filetype: Flipper iButton key\nVersion: 2\nProtocol: DS1990\nRom Data: 01 DE AD BE EF 00 00 29\n",
+          "the .ibtn file is in Flipper's format")
+    # Write: RW1990 procedure against the simulated blank (iButtonWorker)
+    link.gui(result, "button", b="right")
+    link.wait_view("loading")
+    result = link.wait_event("gui.view", dialog_with("Written to the blank"), timeout=15)
+    log = open(LOG_PATH, errors="replace").read()
+    check("RW1990 written: 01 DE AD BE EF 00 00 29" in log, "the blank took the ROM")
+    # Emulate: the slave waits for a reader until Back
+    link.gui(result, "button", b="left")
+    emulating = link.wait_event(
+        "gui.view", lambda e: e["view"] is not None and e["view"]["type"] == "loading" and "Emulating" in e["view"]["text"])
+    check("Emulating" in emulating["view"]["text"], "iButton emulation runs")
+    link.gui(emulating, "back")
+    link.wait_view("dialog")
+    os.remove(path)
     link.request("app.exit")
     expect_closed(link, "ibutton")
 
@@ -679,6 +765,53 @@ def test_small_apps(link: Link):
     check("0.1.0" in about["view"]["text"], "About shows the firmware version")
     link.gui(about, "back")
     expect_closed(link, "about")
+
+
+def test_bt_hid(link: Link):
+    print("bluetooth keyboard")
+    # Before any app uses HID: the phone is linked, so nothing is advertised.
+    check(log_has("BLE advertising off"), "no advertising while the phone is linked")
+    start(link, "bt_hid")
+    link.wait_view("submenu")
+    check(log_has('BLE HID started as "Fox One"'), "HID services added")
+    # Only the keyboard is advertised: the phone is already linked.
+    check(log_has("BLE advertisement 02 01 06 03 03 12 18 03 19 C1 03"), "advertised as a keyboard")
+    check(log_has("BLE HID status: advertising"), "status advertising")
+    # The simulated computer links half a second later.
+    connected = link.wait_view("submenu", header="Connected", timeout=4)
+    check(log_count("BLE HID host connected (simulated), paired", 1), "the HID host linked")
+    check(log_count("BLE advertising off", 2), "advertising stops with both links up")
+    check(link.request("sys.ping").get("ok") is True, "the phone link still answers")
+    items = {item["l"]: item["i"] for item in connected["view"]["items"]}
+
+    link.gui(connected, "select", i=items['Type "Hi"'])
+    # Shift+H, H released (Shift with it), I, then all released.
+    check(log_has("BLE HID keyboard 02 00 0B 00 00 00 00 00"), "Shift+H reported")
+    check(log_has("BLE HID keyboard 00 00 0C 00 00 00 00 00"), "I reported")
+    check(log_has("BLE HID keyboard 00 00 00 00 00 00 00 00"), "keys released")
+    link.gui(connected, "select", i=items["Play/Pause"])
+    check(log_has("BLE HID consumer CD 00 00 00"), "Play/Pause reported")
+    check(log_has("BLE HID consumer 00 00 00 00"), "Play/Pause released")
+    link.gui(connected, "select", i=items["Move and click"])
+    check(log_has("BLE HID mouse 00 0A FB 00"), "mouse movement reported once")
+    check(log_has("BLE HID mouse 01 00 00 00"), "left button reported without the movement again")
+    check(log_has("BLE HID mouse 00 00 00 FF"), "scroll reported")
+
+    # Remove pairing, as Flipper's apps do it: the host goes, then pairs again.
+    link.gui(connected, "select", i=items["Forget computers"])
+    check(log_has("BLE HID host disconnected (bt_disconnect)"), "bt_disconnect drops the HID host")
+    check(log_has("forgot 1 HID host bond(s), kept the phone's"), "HID host bond forgotten")
+    link.wait_view("submenu", header="Waiting for a computer")
+    link.wait_view("submenu", header="Connected", timeout=4)
+    check(log_count("BLE HID host connected (simulated), paired", 2), "the HID host paired again")
+    check(link.request("sys.ping").get("ok") is True, "the phone link survived bt_disconnect")
+
+    link.request("app.exit")
+    expect_closed(link, "bt_hid")
+    check(log_has("BLE HID stopped: services removed"), "HID services removed on exit")
+    check(log_has("BLE HID status: off"), "status off")
+    check(not log_has("BtSrv: Phone gone"), "the phone was never dropped")
+    check(link.request("sys.ping").get("ok") is True, "the phone link is still up after the app")
 
 
 def test_reconnect(port: int, link: Link) -> Link:
@@ -725,11 +858,11 @@ def main() -> int:
     log_path = LOG_PATH = os.path.join(build_dir, "host_test.log")
     # Start from a known card: the folders the Makefile makes, and nothing saved.
     SD_DIR = os.path.join(build_dir, "ext")
-    for folder in ("subghz", "nfc", "infrared", "lfrfid"):
+    for folder in ("subghz", "nfc", "infrared", "lfrfid", "ibutton"):
         if os.path.isdir(os.path.join(SD_DIR, folder)):
             for name in os.listdir(os.path.join(SD_DIR, folder)):
                 os.remove(os.path.join(SD_DIR, folder, name))
-    for folder in ("infrared", "lfrfid"):
+    for folder in ("infrared", "lfrfid", "ibutton"):
         if os.path.isdir(os.path.join(SD_DIR, folder)):
             os.rmdir(os.path.join(SD_DIR, folder))
     with open(log_path, "w") as log:
@@ -737,6 +870,7 @@ def main() -> int:
         error = None
         try:
             link = Link(port)
+            link.wait_ready()
             test_system(link)
             test_framing(link)
             test_storage(link)
@@ -747,6 +881,7 @@ def main() -> int:
             test_lfrfid(link)
             test_ieee802154(link)
             test_small_apps(link)
+            test_bt_hid(link)
             link = test_reconnect(port, link)
             check(link.request("sys.ping").get("ok") is True, "still answering at the end")
             link.close()
