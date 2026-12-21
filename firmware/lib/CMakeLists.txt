@@ -12,5 +12,6 @@ idf_component_register(
         "infrared/infrared_signal.c"
         "lfrfid/em4100.c"
         "hid/hid_report.c"
+        "usb/usb_config.c"
     INCLUDE_DIRS "."
 )
