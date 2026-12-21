@@ -137,25 +137,27 @@ SD_DIR = ""  # the folder the host build uses as its SD card
 LOG_PATH = ""
 
 
+def read_log() -> str:
+    """The firmware's log so far. Reading a file while it is written can fail
+    for a moment on some file systems (WSL's /mnt/c): that reads as empty."""
+    try:
+        with open(LOG_PATH) as log:
+            return log.read()
+    except OSError:
+        return ""
+
+
 def log_has(text: str) -> bool:
     """True once the firmware's log contains `text` (it is written a moment after the event)."""
-    deadline = time.time() + 2
-    while True:
-        with open(LOG_PATH) as log:
-            if text in log.read():
-                return True
-        if time.time() > deadline:
-            return False
-        time.sleep(0.05)
+    return log_count(text, 1)
 
 
 def log_count(text: str, at_least: int, timeout: float = 2) -> bool:
     """True once `text` appears at least `at_least` times in the firmware's log."""
     deadline = time.time() + timeout
     while True:
-        with open(LOG_PATH) as log:
-            if log.read().count(text) >= at_least:
-                return True
+        if read_log().count(text) >= at_least:
+            return True
         if time.time() > deadline:
             return False
         time.sleep(0.05)
