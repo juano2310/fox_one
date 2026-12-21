@@ -26,3 +26,5 @@ firmware/build_host/
 firmware/h2/build/
 firmware/h2/sdkconfig
 firmware/h2/sdkconfig.old
+fox_one.code-workspace
+CLAUDE.md
