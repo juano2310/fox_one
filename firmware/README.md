@@ -19,7 +19,7 @@ phone sends back what the user did. The link is specified in
 | `applications/services/` | `applications/services/` | `bt`, `rpc`, `gui`, `storage`, `power`, `notification`, `loader` |
 | `applications/main/` | `applications/main/` | `subghz`, `nfc`, `lfrfid`, `infrared`, `ibutton`, `ieee802154`, `archive` |
 | `applications/settings/` | `applications/settings/` | `about` |
-| `applications/debug/` | `applications/debug/` | `view_gallery` |
+| `applications/debug/` | `applications/debug/` | `view_gallery`, `bt_hid` (Bluetooth Keyboard) |
 | `scripts/fam.py` | `scripts/fbt` (the manifest part) | Turns the `application.fam` files into the app registry |
 | `main/` | `targets/f7/src/main.c` | `app_main`: `furi_init`, `furi_hal_init`, `flipper_init` |
 | `h2/` | none | A second ESP-IDF project: the firmware of the ESP32-H2 radio |
@@ -107,8 +107,9 @@ W FuriHalBt: Bluetooth pairing code: 493027
 
 The phone asks for that code the first time it connects and stores the bond, so
 later connections need nothing. A paired phone can read the code in About, for
-adding a second phone. `idf.py erase-flash` forgets every bond and makes a new
-code.
+adding a second phone. A computer that uses Fox One as a Bluetooth keyboard
+(an app running the HID profile) pairs with the same code. `idf.py erase-flash`
+forgets every bond and makes a new code.
 
 ## The second radio (ESP32-H2)
 
@@ -136,7 +137,7 @@ loader, so esptool's reset attempts have no effect and are not needed.
 | Part | State |
 |---|---|
 | Link, `rpc`, `gui`, `loader`, view modules | Working in the host build |
-| Bluetooth | Passkey pairing, bonding, encrypted link |
+| Bluetooth | Passkey pairing, bonding, encrypted link. HID profile (keyboard, mouse, media keys) for a second device while the phone stays linked: [docs/hardware/bluetooth.md](../docs/hardware/bluetooth.md) |
 | Sub-GHz | Read decodes Princeton keys (PT2262, EV1527 and the like). Save, Saved, Send and Delete on `.sub` files. RSSI meter and radio probe |
 | Infrared | Learn, save to `.ir` remote files, send. NEC, NECext and Samsung32 are decoded; other signals are kept and sent raw |
 | 125 kHz RFID | Reads EM4100 tags and keeps them as `.rfid` files |

@@ -20,18 +20,23 @@ CONFIG_TINYUSB_CDC_TX_BUFSIZE=2048
 CONFIG_TINYUSB_SUSPEND_CALLBACK=y
 CONFIG_TINYUSB_RESUME_CALLBACK=y
 
-# Bluetooth LE peripheral only (NimBLE), one link: the phone.
+# Bluetooth LE peripheral only (NimBLE). Two links: the phone, and a HID host
+# while an app runs the HID profile (docs/hardware/bluetooth.md).
 CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
-CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
 CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
 CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
-# Pairing: LE Secure Connections with a passkey, bonds kept in NVS.
+# The HID services are added only while an app uses them.
+CONFIG_BT_NIMBLE_DYNAMIC_SERVICE=y
+# Pairing: LE Secure Connections with a passkey, bonds kept in NVS. The phone
+# and a few HID hosts; each host keeps about 5 subscriptions.
 CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
 CONFIG_BT_NIMBLE_SM_SC=y
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
-CONFIG_BT_NIMBLE_MAX_BONDS=4
+CONFIG_BT_NIMBLE_MAX_BONDS=6
+CONFIG_BT_NIMBLE_MAX_CCCDS=32
 
 # 1 ms tick, as furi timeouts are in milliseconds.
 CONFIG_FREERTOS_HZ=1000

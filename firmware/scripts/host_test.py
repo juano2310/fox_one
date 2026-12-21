@@ -32,6 +32,20 @@ class Link:
         self.next_id = 1
         self.events = []
 
+    def wait_ready(self, timeout: float = 10):
+        """The link is up as soon as the bt service listens, before the other
+        services have started: wait until the loader (started last) answers."""
+        deadline = time.time() + timeout
+        while True:
+            try:
+                if "apps" in self.request("app.list", timeout=0.5):
+                    return
+            except TimeoutError:
+                pass
+            if time.time() > deadline:
+                raise TimeoutError("the firmware did not finish starting")
+            time.sleep(0.05)
+
     def close(self):
         self.sock.close()
 
@@ -123,13 +137,27 @@ SD_DIR = ""  # the folder the host build uses as its SD card
 LOG_PATH = ""
 
 
+def read_log() -> str:
+    """The firmware's log so far. Reading a file while it is written can fail
+    for a moment on some file systems (WSL's /mnt/c): that reads as empty."""
+    try:
+        with open(LOG_PATH) as log:
+            return log.read()
+    except OSError:
+        return ""
+
+
 def log_has(text: str) -> bool:
     """True once the firmware's log contains `text` (it is written a moment after the event)."""
-    deadline = time.time() + 2
+    return log_count(text, 1)
+
+
+def log_count(text: str, at_least: int, timeout: float = 2) -> bool:
+    """True once `text` appears at least `at_least` times in the firmware's log."""
+    deadline = time.time() + timeout
     while True:
-        with open(LOG_PATH) as log:
-            if text in log.read():
-                return True
+        if read_log().count(text) >= at_least:
+            return True
         if time.time() > deadline:
             return False
         time.sleep(0.05)
@@ -681,6 +709,53 @@ def test_small_apps(link: Link):
     expect_closed(link, "about")
 
 
+def test_bt_hid(link: Link):
+    print("bluetooth keyboard")
+    # Before any app uses HID: the phone is linked, so nothing is advertised.
+    check(log_has("BLE advertising off"), "no advertising while the phone is linked")
+    start(link, "bt_hid")
+    link.wait_view("submenu")
+    check(log_has('BLE HID started as "Fox One"'), "HID services added")
+    # Only the keyboard is advertised: the phone is already linked.
+    check(log_has("BLE advertisement 02 01 06 03 03 12 18 03 19 C1 03"), "advertised as a keyboard")
+    check(log_has("BLE HID status: advertising"), "status advertising")
+    # The simulated computer links half a second later.
+    connected = link.wait_view("submenu", header="Connected", timeout=4)
+    check(log_count("BLE HID host connected (simulated), paired", 1), "the HID host linked")
+    check(log_count("BLE advertising off", 2), "advertising stops with both links up")
+    check(link.request("sys.ping").get("ok") is True, "the phone link still answers")
+    items = {item["l"]: item["i"] for item in connected["view"]["items"]}
+
+    link.gui(connected, "select", i=items['Type "Hi"'])
+    # Shift+H, H released (Shift with it), I, then all released.
+    check(log_has("BLE HID keyboard 02 00 0B 00 00 00 00 00"), "Shift+H reported")
+    check(log_has("BLE HID keyboard 00 00 0C 00 00 00 00 00"), "I reported")
+    check(log_has("BLE HID keyboard 00 00 00 00 00 00 00 00"), "keys released")
+    link.gui(connected, "select", i=items["Play/Pause"])
+    check(log_has("BLE HID consumer CD 00 00 00"), "Play/Pause reported")
+    check(log_has("BLE HID consumer 00 00 00 00"), "Play/Pause released")
+    link.gui(connected, "select", i=items["Move and click"])
+    check(log_has("BLE HID mouse 00 0A FB 00"), "mouse movement reported once")
+    check(log_has("BLE HID mouse 01 00 00 00"), "left button reported without the movement again")
+    check(log_has("BLE HID mouse 00 00 00 FF"), "scroll reported")
+
+    # Remove pairing, as Flipper's apps do it: the host goes, then pairs again.
+    link.gui(connected, "select", i=items["Forget computers"])
+    check(log_has("BLE HID host disconnected (bt_disconnect)"), "bt_disconnect drops the HID host")
+    check(log_has("forgot 1 HID host bond(s), kept the phone's"), "HID host bond forgotten")
+    link.wait_view("submenu", header="Waiting for a computer")
+    link.wait_view("submenu", header="Connected", timeout=4)
+    check(log_count("BLE HID host connected (simulated), paired", 2), "the HID host paired again")
+    check(link.request("sys.ping").get("ok") is True, "the phone link survived bt_disconnect")
+
+    link.request("app.exit")
+    expect_closed(link, "bt_hid")
+    check(log_has("BLE HID stopped: services removed"), "HID services removed on exit")
+    check(log_has("BLE HID status: off"), "status off")
+    check(not log_has("BtSrv: Phone gone"), "the phone was never dropped")
+    check(link.request("sys.ping").get("ok") is True, "the phone link is still up after the app")
+
+
 def test_reconnect(port: int, link: Link) -> Link:
     print("reconnect")
     start(link, "view_gallery")
@@ -737,6 +812,7 @@ def main() -> int:
         error = None
         try:
             link = Link(port)
+            link.wait_ready()
             test_system(link)
             test_framing(link)
             test_storage(link)
@@ -747,6 +823,7 @@ def main() -> int:
             test_lfrfid(link)
             test_ieee802154(link)
             test_small_apps(link)
+            test_bt_hid(link)
             link = test_reconnect(port, link)
             check(link.request("sys.ping").get("ok") is True, "still answering at the end")
             link.close()

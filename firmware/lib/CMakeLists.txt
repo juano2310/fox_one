@@ -13,5 +13,6 @@ idf_component_register(
         "lfrfid/em4100.c"
         "hid/hid_report.c"
         "usb/usb_config.c"
+        "bt_link/bt_link.c"
     INCLUDE_DIRS "."
 )
