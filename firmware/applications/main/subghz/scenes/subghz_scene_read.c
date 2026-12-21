@@ -8,7 +8,7 @@
 
 static void subghz_scene_read_start(SubGhz* subghz, VariableItem* status) {
     subghz_princeton_decoder_reset(&subghz->decoder);
-    const bool ok = furi_hal_subghz_start_async_rx(subghz_frequencies[subghz->frequency_index]);
+    const bool ok = furi_hal_subghz_capture_start(subghz_frequencies[subghz->frequency_index]);
     variable_item_set_current_value_text(status, ok ? "Listening" : "No radio");
 }
 
@@ -45,7 +45,7 @@ bool subghz_scene_read_on_event(void* context, SceneManagerEvent event) {
     furi_check(timings);
     bool found = false;
     for(int batch = 0; batch < READ_BATCHES_PER_TICK && !found; batch++) {
-        const size_t count = furi_hal_subghz_async_rx_read(timings, READ_BATCH, 0);
+        const size_t count = furi_hal_subghz_capture_read(timings, READ_BATCH, 0);
         if(count == 0) {
             break;
         }
@@ -67,7 +67,7 @@ bool subghz_scene_read_on_event(void* context, SceneManagerEvent event) {
 
 void subghz_scene_read_on_exit(void* context) {
     SubGhz* subghz = context;
-    furi_hal_subghz_stop_async_rx();
+    furi_hal_subghz_capture_stop();
     subghz->rssi_item = NULL;
     variable_item_list_reset(subghz->variable_item_list);
 }
