@@ -41,8 +41,8 @@ That difference is the source of almost every entry in the table below.
 |---|---|---|---|
 | ISO 14443-3A (NXP anticollision) | yes | partial | UID, ATQA, SAK, cascade levels 4/7/10-byte |
 | ISO 14443-4A (ISO-DEP, APDUs) | yes | yes | RATS/ATS, T=CL, APDU exchange via the chip |
-| MIFARE Ultralight / NTAG | yes | no | UL, UL-C, UL-EV1, NTAG21x; read, write, version, signature, counters |
-| MIFARE Classic 1K/4K/Mini | yes | no | Crypto1 auth, read, write, value blocks via the chip |
+| MIFARE Ultralight / NTAG | yes | no | UL, UL-EV1, NTAG21x: read, write, version, signature, counters, password. UL-C is recognised but its 3DES authentication is not implemented |
+| MIFARE Classic 1K/4K/Mini | yes | no | Crypto1 auth, read and write through the chip. The driver has the value-block commands, but the poller API does not expose them yet |
 | ISO 14443-3B / 4B | yes | no | PUPI, ATTRIB, APDU exchange |
 | FeliCa | partial | no | IDm, PMm, system code from polling only |
 | ISO 15693 (NfcV) | no | no | the PN532 has no NfcV mode (see below) |
@@ -74,8 +74,8 @@ call is absent or always returns an error, with the reason given.
 | `nfc_poller_trx` (raw frame) | Differs | runs as `InCommunicateThru`; timing (FWT/FDT) is the chip's, not ours |
 | `nfc_iso14443a_poller_trx_custom_parity` | Supported | parity carried in the buffer, chip parity off |
 | short frame / SDD frame helpers | Supported | REQA/WUPA/anticollision through the CIU |
-| `nfc_set_fdt_*`, `nfc_set_*_timer`, event timers | Not supported | the PN532 owns frame timing; no bit-level timer API |
-| `nfc_start_*_listener` raw hooks | Not supported | emulation is only through `TgInitAsTarget`/`TgGetData` |
+| `nfc_set_fdt_poll_fc`, `nfc_set_fdt_listen_fc`, `nfc_set_mask_receive_time_fc`, `nfc_set_fdt_poll_poll_us`, `nfc_set_guard_time_us` | Differs | accepted and ignored: the PN532 sets its own frame timing |
+| `nfc_iso14443a_listener_set_col_res_data`, `nfc_iso14443a_listener_tx_custom_parity`, `nfc_felica_listener_set_sensf_res_data` | Not supported | return `NfcErrorInternal`: in target mode the chip runs anticollision and parity itself |
 
 ### ISO 14443-3A / 4A
 
@@ -103,6 +103,8 @@ call is absent or always returns an error, with the reason given.
 | Flipper function | Status | Notes |
 |---|---|---|
 | `mf_classic_poller` read mode | Supported | reads every sector with the keys supplied per request |
+| value-block operations (increment, decrement, restore, transfer) | Not supported yet | the driver has the commands; the poller API does not expose them |
+| MIFARE Ultralight C 3DES authentication | Not supported yet | UL-C is recognised, but only its unprotected pages can be read |
 | `mf_classic_poller_sync_auth` / `read_block` / `write_block` | Supported | Crypto1 is run by the chip |
 | `mf_classic_poller_sync_detect_type` | Supported | Mini / 1K / 4K |
 | `mf_classic_poller_sync_read` (dictionary) | Supported | with `MfClassicDeviceKeys` |
@@ -129,8 +131,8 @@ call is absent or always returns an error, with the reason given.
 
 ## Known differences from Flipper, in one place
 
-- **Frame timing is the chip's.** There is no API to set FDT/FWT per frame or to
-  run NFC event timers; the PN532 applies its own timeouts.
+- **Frame timing is the chip's.** The FDT and guard-time setters exist so that
+  Flipper code compiles, but they do nothing; the PN532 applies its own timeouts.
 - **Target-mode UID.** When emulating, the PN532 forces the first UID byte to
   `08` (a random-UID marker). Code that needs a fixed UID in emulation cannot
   get one.
@@ -142,9 +144,12 @@ call is absent or always returns an error, with the reason given.
 
 ## What still needs checking on real hardware
 
-Everything in `lib/nfc` is exercised by host unit tests against the simulated
-PN532 (`make -C firmware/targets/host test`), but the simulator models the chip
-as the datasheet describes it, not as the specific board behaves. Before
+Host unit tests against the simulated PN532 (`make -C firmware/targets/host
+test`) cover the ISO 14443-3A/4A, Ultralight and Classic pollers, the scanner
+and the `.nfc` format (`lib/nfc/test/test_nfc.c`). ISO 14443-B, FeliCa and
+target mode are tested only at the driver level (`lib/drivers/test/test_pn532.c`);
+the library's B, FeliCa and listener paths have no tests yet. The simulator
+models the chip as the datasheet describes it, not as this board behaves. Before
 trusting NFC on a real Fox One, confirm on the bench:
 
 1. **I2C bring-up.** The PN532 answers `GetFirmwareVersion` on `0x24` after the
