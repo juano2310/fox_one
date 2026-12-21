@@ -636,6 +636,8 @@ def test_lfrfid(link: Link):
     link.gui(menu, "select", i=0)
     link.wait_view("loading")
     check(link.wait_event("notify", timeout=5)["seq"] == "success", "notify on the written tag")
+    log = open(LOG_PATH, errors="replace").read()
+    check("T5577 block 0 = 00148040" in log, "T5577 configured as an EM4100")
     info = link.wait_view("dialog")
     check("ID 0A 0B 0C 0D 0E" in info["view"]["text"], "the tag reads back as written")
     link.gui(info, "back")
@@ -686,6 +688,33 @@ def test_small_apps(link: Link):
     result = link.wait_view("dialog", timeout=8)
     # The serial is shown most significant byte first, as printed on a key.
     check("EF BE AD DE" in result["view"]["text"] and result["view"]["header"] == "DS1990A", "iButton key read")
+    view = result["view"]
+    check((view.get("left"), view.get("center"), view.get("right")) == ("Emulate", "Save", "Write"), "iButton key actions")
+
+    def dialog_with(text):
+        return lambda e: e["view"] is not None and e["view"]["type"] == "dialog" and text in e["view"]["text"]
+
+    # Save: Flipper's .ibtn format
+    link.gui(result, "button", b="center")
+    result = link.wait_event("gui.view", dialog_with("Saved as Key_0000EFBEADDE"))
+    path = os.path.join(SD_DIR, "ibutton", "Key_0000EFBEADDE.ibtn")
+    content = open(path).read() if os.path.exists(path) else ""
+    check(content == "Filetype: Flipper iButton key\nVersion: 2\nProtocol: DS1990\nRom Data: 01 DE AD BE EF 00 00 29\n",
+          "the .ibtn file is in Flipper's format")
+    # Write: RW1990 procedure against the simulated blank (iButtonWorker)
+    link.gui(result, "button", b="right")
+    link.wait_view("loading")
+    result = link.wait_event("gui.view", dialog_with("Written to the blank"), timeout=15)
+    log = open(LOG_PATH, errors="replace").read()
+    check("RW1990 written: 01 DE AD BE EF 00 00 29" in log, "the blank took the ROM")
+    # Emulate: the slave waits for a reader until Back
+    link.gui(result, "button", b="left")
+    emulating = link.wait_event(
+        "gui.view", lambda e: e["view"] is not None and e["view"]["type"] == "loading" and "Emulating" in e["view"]["text"])
+    check("Emulating" in emulating["view"]["text"], "iButton emulation runs")
+    link.gui(emulating, "back")
+    link.wait_view("dialog")
+    os.remove(path)
     link.request("app.exit")
     expect_closed(link, "ibutton")
 
@@ -754,11 +783,11 @@ def main() -> int:
     log_path = LOG_PATH = os.path.join(build_dir, "host_test.log")
     # Start from a known card: the folders the Makefile makes, and nothing saved.
     SD_DIR = os.path.join(build_dir, "ext")
-    for folder in ("subghz", "nfc", "infrared", "lfrfid"):
+    for folder in ("subghz", "nfc", "infrared", "lfrfid", "ibutton"):
         if os.path.isdir(os.path.join(SD_DIR, folder)):
             for name in os.listdir(os.path.join(SD_DIR, folder)):
                 os.remove(os.path.join(SD_DIR, folder, name))
-    for folder in ("infrared", "lfrfid"):
+    for folder in ("infrared", "lfrfid", "ibutton"):
         if os.path.isdir(os.path.join(SD_DIR, folder)):
             os.rmdir(os.path.join(SD_DIR, folder))
     with open(log_path, "w") as log:
