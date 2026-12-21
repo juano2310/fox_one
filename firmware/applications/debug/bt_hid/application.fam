@@ -1,0 +1,10 @@
+App(
+    appid="bt_hid",
+    name="Bluetooth Keyboard",
+    apptype=FlipperAppType.DEBUG,
+    entry_point="bt_hid_app",
+    requires=["gui", "bt"],
+    stack_size=4 * 1024,
+    icon="debug",
+    order=20,
+)
