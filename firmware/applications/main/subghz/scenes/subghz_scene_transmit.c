@@ -22,7 +22,7 @@ bool subghz_scene_transmit_on_event(void* context, SceneManagerEvent event) {
     scene_manager_set_scene_state(subghz->scene_manager, SubGhzSceneTransmit, 1);
     int32_t timings[2 * 64 + 2];
     const size_t count = subghz_key_encode(&subghz->key, timings, COUNT_OF(timings));
-    const bool ok = count > 0 && furi_hal_subghz_tx(subghz->key.frequency, timings, count, SUBGHZ_TX_REPEAT);
+    const bool ok = count > 0 && furi_hal_subghz_tx_timings(subghz->key.frequency, timings, count, SUBGHZ_TX_REPEAT);
     notification_message(subghz->notifications, ok ? &sequence_success : &sequence_error);
     subghz_show_done(subghz, ok, ok ? "Sent" : "The radio did not send", SubGhzSceneKeyInfo);
     return true;

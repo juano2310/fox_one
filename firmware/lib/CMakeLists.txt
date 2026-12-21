@@ -9,6 +9,8 @@ idf_component_register(
         "drivers/pn532.c"
         "flipper_format/flipper_format.c"
         "subghz/subghz_key.c"
+        "subghz/subghz_tx_shaper.c"
+        "subghz/devices/cc1101_configs.c"
         "infrared/infrared_signal.c"
         "lfrfid/em4100.c"
         "hid/hid_report.c"
