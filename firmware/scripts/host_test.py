@@ -32,6 +32,20 @@ class Link:
         self.next_id = 1
         self.events = []
 
+    def wait_ready(self, timeout: float = 10):
+        """The link is up as soon as the bt service listens, before the other
+        services have started: wait until the loader (started last) answers."""
+        deadline = time.time() + timeout
+        while True:
+            try:
+                if "apps" in self.request("app.list", timeout=0.5):
+                    return
+            except TimeoutError:
+                pass
+            if time.time() > deadline:
+                raise TimeoutError("the firmware did not finish starting")
+            time.sleep(0.05)
+
     def close(self):
         self.sock.close()
 
@@ -737,6 +751,7 @@ def main() -> int:
         error = None
         try:
             link = Link(port)
+            link.wait_ready()
             test_system(link)
             test_framing(link)
             test_storage(link)
