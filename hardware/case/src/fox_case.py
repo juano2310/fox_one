@@ -36,7 +36,9 @@ BATTERY_BAY = 4.6     # height under the board for the cell (cell up to about 4.
 CAVITY_H = 8.0        # height above the board (TSOP38238 is the tallest part at 7.45)
 GAP_SIDE = 0.4        # board edge to wall, left and right
 GAP_BOTTOM = 3.0      # below the board's bottom edge: the battery wires come up here
-IR_BAY = 8.8          # above the board's top edge: the IR LED lies here (tip about 8.1 past the edge)
+IR_BAY = 10.8         # above the board's top edge: the IR LED lies here (tip about 8.1 past the edge). 2 mm more
+                      # than it needs, so the ring sits 2 mm higher on the board and the camera notch's wall
+                      # fits between the board and the phone's camera rim (see CAM_ below)
 CORNER = 3.5          # 45-degree corners in plan
 FACE_CHAMFER = 1.2    # edge between face and walls
 RIM_CHAMFER = 0.5     # phone-side edge
@@ -46,11 +48,24 @@ POST_PLAY = 0.1       # plate posts stop this short of the board so the plate al
 JIG_WALL, JIG_H, JIG_GAP = 5.0, 6.0, 0.2     # UV printing jig: a frame around the shell, face up
 
 # Magnetic ring (MagSafe-style steel ring, 54 to 57 mm outside, 45 to 46 inside, 0.5 to 0.65 thick)
-RING_OD, RING_ID = 57.6, 44.4
+STEEL_RING_OD = 58.0  # the steel ring in use
+RING_OD, RING_ID = STEEL_RING_OD + 0.4, 44.4
 RING_DEPTH = 0.6
 RING_FROM_TOP = 31.4  # ring centre below the case's top edge. Near the top, like a MagSafe wallet,
                       # so the case hangs below the phone's cameras. The board drawing's reference
                       # ring is at board y = 30; set RING_Y = 30.0 below to use that instead.
+
+# The phone's camera bump, around the ring. Measured on a Galaxy S Ultra in a TORRAS MagSafe case (photo, scaled
+# by the case's 56 mm printed ring): the outer edge of the raised camera rim, from the ring centre, seen from the
+# case's face (the phone's back), with the IR end up.
+CAM_BOTTOM = 21.8     # its bottom edge, this far above the ring centre
+CAM_RIGHT = 11.6      # its right edge, this far left of the ring centre
+CAM_NEAR = 29.6       # its rounded corner, this far from the ring centre at the nearest point
+CAM_CLEAR = 0.8       # the notch stays this far from the rim along its straight edges
+CAM_CLEAR_CORNER = 0.7  # and this far at the corner, where the notch is an arc around the ring
+NOTCH_CORNER = 1.5    # the 45-degree corner where a notch's floor meets the side wall: smaller than CORNER,
+                      # because the board's top corners are just inside it
+# The right corner is cut the same way as the left, so the case is symmetric: the IR end becomes a nose
 
 # Fasteners: 4 x M2 x 12 countersunk machine screws (M2 x 14 also fits), cut their own thread
 SCREW_PILOT = 1.75; PILOT_DEPTH = 7.0
@@ -60,7 +75,10 @@ SCREW_CLEAR = 2.3; SCREW_HEAD = 4.4; SCREW_SINK = 1.05
 USB_Y, USB_Z_ABOVE_PCB, USB_W, USB_H = 31.0, 1.58, 13.0, 7.2      # passes a full-size USB-C plug moulding
 SD_Y, SD_W, SD_Z0, SD_Z1 = 32.0, 12.5, -0.1, 2.1                  # microSD slot, z relative to board top
 SD_SCOOP_W, SD_SCOOP_H, SD_SCOOP_D = 17.0, 6.6, 1.0               # fingernail scoop around it
-IR_X0, IR_X1, IR_Z0, IR_Z1 = 28.9, 51.5, 0.2, 6.6                 # IR visor, z relative to board top
+IR_Z0, IR_Z1 = 0.2, 6.6                                           # IR window, z relative to board top
+IR_BAND = 13.5        # the IR window wraps round the nose this far either side of the centre line (the receiver
+                      # sits under the nose's right shoulder, so it sees out through the side of the nose)
+IR_BAND_Y0 = 92.0     # and starts this high, above the board and below the nose's walls
 IR_RIB_X = (37.0, 38.2)                                           # light baffle between LED and receiver
 IR_TX_X, IR_RX_X = 32.43, 45.46                                   # where the LED and the receiver sit along the top edge
 NFC_ZONE = (6.0, 61.0, 64.0, 78.0)                                # the NFC antenna behind the face: x0, y0, x1, y1
@@ -93,13 +111,57 @@ T = Z_IN + FACE_T                        # total thickness
 RING_X = BOARD_W / 2
 RING_Y = Y1 - RING_FROM_TOP
 K = 2 - math.sqrt(2)
+# The camera notch: the case's top-left corner (seen from the face) is cut away around the camera bump, and the
+# top-right corner the same way, mirrored about the centre line
+NOTCH_Y = RING_Y + CAM_BOTTOM - CAM_CLEAR          # the notches' floor
+NOTCH_X = RING_X - CAM_RIGHT + CAM_CLEAR           # the left notch's step up to the nose (the right one mirrors it)
+NOTCH_R = CAM_NEAR - CAM_CLEAR_CORNER              # their inner corners: arcs round the ring centre
 
 
-def outline(inset=0.0):
-    """The case outline in plan, offset inwards by `inset`."""
+def outline_segments(inset=0.0):
+    """The case outline in plan, offset inwards by `inset`: a start point and segments ('L', end) or
+    ('A', middle, end). 45-degree corners, and a notch in each top corner (the left one clears the camera, the
+    right one mirrors it) with its corner an arc round the ring, which leaves a nose at the IR end."""
     c = CORNER - inset * K
+    cn = max(0.0, NOTCH_CORNER - inset * K)
     x0, x1, y0, y1 = X0 + inset, X1 - inset, Y0 + inset, Y1 - inset
-    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    ny, nr = NOTCH_Y - inset, NOTCH_R - inset
+    half = RING_X - NOTCH_X - inset                     # the nose's half width at its steps
+    tr0 = math.atan2(ny - RING_Y, math.sqrt(nr * nr - (ny - RING_Y) ** 2))   # right arc: from the floor ...
+    tr1 = math.atan2(math.sqrt(nr * nr - half * half), half)                  # ... up to the step
+    tl0, tl1 = math.pi - tr1, math.pi - tr0                                   # left arc: from the step down to the floor
+    at = lambda t: (RING_X + nr * math.cos(t), RING_Y + nr * math.sin(t))
+    assert at(tr1)[1] < y1 - c and at(tr0)[0] < x1 - cn, 'the notches do not fit the outline'
+    right = [('L', (x1, ny - cn)), ('L', (x1 - cn, ny))] if cn > 0.001 else [('L', (x1, ny))]
+    left = [('L', (x0 + cn, ny)), ('L', (x0, ny - cn))] if cn > 0.001 else [('L', (x0, ny))]
+    return (x0 + c, y0), ([('L', (x1 - c, y0)), ('L', (x1, y0 + c))] + right +
+                          [('L', at(tr0)), ('A', at((tr0 + tr1) / 2), at(tr1)),
+                           ('L', (RING_X + half, y1 - c)), ('L', (RING_X + half - c, y1)),
+                           ('L', (RING_X - half + c, y1)), ('L', (RING_X - half, y1 - c)),
+                           ('L', at(tl0)), ('A', at((tl0 + tl1) / 2), at(tl1))] + left + [('L', (x0, y0 + c))])
+
+def outline(inset=0.0, step=math.radians(1.0)):
+    """The same outline as a list of points, the arc sampled every degree."""
+    start, segs = outline_segments(inset)
+    pts = [start]
+    for seg in segs:
+        if seg[0] == 'L':
+            pts.append(seg[1])
+        else:
+            t0 = math.atan2(pts[-1][1] - RING_Y, pts[-1][0] - RING_X)
+            t1 = math.atan2(seg[2][1] - RING_Y, seg[2][0] - RING_X)
+            r = math.hypot(seg[2][0] - RING_X, seg[2][1] - RING_Y)
+            n = max(2, int(abs(t1 - t0) / step) + 1)
+            pts += [(RING_X + r * math.cos(t0 + (t1 - t0) * k / n), RING_Y + r * math.sin(t0 + (t1 - t0) * k / n)) for k in range(1, n + 1)]
+    return pts
+
+def outline_prism(inset, z0, z1):
+    """The outline, offset inwards by `inset`, as a solid from z0 to z1 (the arc kept a true arc)."""
+    start, segs = outline_segments(inset)
+    wp = cq.Workplane('XY').workplane(offset=z0).moveTo(*start)
+    for seg in segs:
+        wp = wp.lineTo(*seg[1]) if seg[0] == 'L' else wp.threePointArc(seg[1], seg[2])
+    return wp.close().extrude(z1 - z0)
 
 def prism(pts, z0, z1):
     return cq.Workplane('XY').workplane(offset=z0).polyline(pts).close().extrude(z1 - z0)
@@ -117,7 +179,7 @@ def funnel(origin, inward, xdir, w_out, h_out, w_in, h_in, depth):
             .rect(w_out, h_out).workplane(offset=depth + 0.01).rect(w_in, h_in).loft(combine=True))
 
 def body(inset=0.0):
-    s = prism(outline(inset), 0 if inset == 0 else -1, T - inset)
+    s = outline_prism(inset, 0 if inset == 0 else -1, T - inset)
     s = s.faces('>Z').edges().chamfer(FACE_CHAMFER - inset * K)
     return s.faces('<Z').edges().chamfer(RIM_CHAMFER) if inset == 0 else s
 
@@ -162,8 +224,8 @@ def rule_tool():
 # ----------------------------------------------------------------------------
 def make_shell_core():
     s = body()
-    s = s.cut(prism(outline(WALL), -1, Z_IN))                              # the cavity
-    s = s.cut(prism(outline(WALL - PLATE_LIP), -1, PLATE_T))               # ledge for the plate
+    s = s.cut(outline_prism(WALL, -1, Z_IN))                               # the cavity
+    s = s.cut(outline_prism(WALL - PLATE_LIP, -1, PLATE_T))                # ledge for the plate
 
     # Screw bosses: from the face down onto the board, one per mounting hole
     for x, y in HOLES:
@@ -190,11 +252,10 @@ def make_shell_core():
     for x, y in BUTTONS:
         s = s.cut(cyl(x, y, Z_PCB1, T + 1, PIN_D))
 
-    # IR: one visor slot in the top wall, with a rib inside between the LED and the receiver
+    # IR: one window that wraps round the nose (its top and both shoulders), with a rib inside between the LED
+    # and the receiver. The LED looks out of the top; the receiver sits under the right shoulder and looks out there
+    s = s.cut(box(RING_X - IR_BAND, IR_BAND_Y0, Z_PCB1 + IR_Z0, RING_X + IR_BAND, Y1 + 1, Z_PCB1 + IR_Z1))
     s = s.union(box(IR_RIB_X[0], BOARD_H + 0.6, Z_PCB0, IR_RIB_X[1], Y1 - WALL + 0.01, Z_IN + 0.01))
-    ir_w, ir_h, ir_zc = IR_X1 - IR_X0, IR_Z1 - IR_Z0, Z_PCB1 + (IR_Z0 + IR_Z1) / 2
-    s = s.cut(box(IR_X0, Y1 - WALL - 0.02, Z_PCB1 + IR_Z0, IR_X1, Y1 + 1, Z_PCB1 + IR_Z1))
-    s = s.cut(funnel(((IR_X0 + IR_X1) / 2, Y1, ir_zc), (0, -1, 0), (1, 0, 0), ir_w + 1.6, ir_h + 1.6, ir_w, ir_h, 0.8))
 
     # USB-C in the left wall
     usb_z = Z_PCB1 + USB_Z_ABOVE_PCB
@@ -206,18 +267,24 @@ def make_shell_core():
     s = s.cut(box(X1 - WALL - 0.5, SD_Y - SD_W / 2, Z_PCB1 + SD_Z0, X1 + 1, SD_Y + SD_W / 2, Z_PCB1 + SD_Z1))
     s = s.cut(funnel((X1, SD_Y, sd_zc), (-1, 0, 0), (0, 1, 0), SD_SCOOP_W + 2 * SD_SCOOP_D, SD_SCOOP_H + 2 * SD_SCOOP_D,
                      SD_SCOOP_W, SD_SCOOP_H, SD_SCOOP_D))
+
+    # Where the notch's arc runs close round the ring, the ring's recess carries on into the shell's rim
+    s = s.cut(ring_recess())
     return s
+
+
+def ring_recess():
+    return cyl(RING_X, RING_Y, -0.01, RING_DEPTH, RING_OD).cut(cyl(RING_X, RING_Y, -1, RING_DEPTH + 1, RING_ID))
 
 
 # ----------------------------------------------------------------------------
 # Back plate
 # ----------------------------------------------------------------------------
 def make_plate():
-    p = prism(outline(WALL - PLATE_LIP + PLATE_GAP), 0, PLATE_T)
+    p = outline_prism(WALL - PLATE_LIP + PLATE_GAP, 0, PLATE_T)
     for x, y in HOLES:
         p = p.union(cyl(x, y, PLATE_T - 0.01, Z_PCB0 - POST_PLAY, 5.0))
-    ring = cyl(RING_X, RING_Y, -0.01, RING_DEPTH, RING_OD).cut(cyl(RING_X, RING_Y, -1, RING_DEPTH + 1, RING_ID))
-    p = p.cut(ring)
+    p = p.cut(ring_recess())
     for x, y in HOLES:
         p = p.cut(cyl(x, y, -1, Z_PCB0 + 1, SCREW_CLEAR))
         cone = cq.Solid.makeCone(SCREW_HEAD / 2 + 0.01, SCREW_CLEAR / 2, SCREW_SINK, cq.Vector(x, y, -0.01), cq.Vector(0, 0, 1))
@@ -236,7 +303,7 @@ def make_jig():
     can sit against the bed's corner or rulers; the case's corner is JIG_WALL in from the jig's corner.
     The notch marks the IR end of the case."""
     j = box(X0 - JIG_WALL, Y0 - JIG_WALL, 0, X1 + JIG_WALL, Y1 + JIG_WALL, JIG_H)
-    j = j.cut(prism(outline(-JIG_GAP), -1, JIG_H + 1))
+    j = j.cut(outline_prism(-JIG_GAP, -1, JIG_H + 1))
     notch = [(BOARD_W / 2 - 3, Y1 + JIG_WALL + 0.01), (BOARD_W / 2 + 3, Y1 + JIG_WALL + 0.01), (BOARD_W / 2, Y1 + JIG_WALL - 2.5)]
     return j.cut(prism(notch, -1, JIG_H + 1))
 
@@ -316,6 +383,10 @@ def fit_check(shell, plate, pcb, parts):
 # ----------------------------------------------------------------------------
 if __name__ == '__main__':
     print(f'case {X1 - X0:.1f} x {Y1 - Y0:.1f} x {T:.1f} mm; board top at z {Z_PCB1:.1f}; ring centre ({RING_X:.1f}, {RING_Y:.1f})')
+    print(f'notches: floor at y {NOTCH_Y:.2f} ({NOTCH_Y - WALL - BOARD_H:.2f} mm of air above the board inside a {WALL} mm wall), '
+          f'steps at x {NOTCH_X:.2f} and {2 * RING_X - NOTCH_X:.2f}, corner arcs r {NOTCH_R:.2f}; ring recess r {RING_OD / 2:.2f}; '
+          f'the steel ring overhangs the arc by {max(0, STEEL_RING_OD / 2 - NOTCH_R):.2f} mm')
+    assert NOTCH_Y - WALL >= BOARD_H + 0.3, 'the notch wall would hit the board'
     core = make_shell_core()
     plate = make_plate()
     pcb, parts = make_board()
@@ -347,7 +418,9 @@ if __name__ == '__main__':
     # What uv_art.py needs to know about the face
     json.dump(dict(X0=X0, X1=X1, Y0=Y0, Y1=Y1, CORNER=CORNER, FACE_CHAMFER=FACE_CHAMFER, LEDS=LEDS, BUTTONS=BUTTONS,
                    PIPE_D=PIPE_D, PIN_D=PIN_D, USB_Y=USB_Y, SD_Y=SD_Y, IR_TX_X=IR_TX_X, IR_RX_X=IR_RX_X, NFC_ZONE=NFC_ZONE,
-                   JIG_WALL=JIG_WALL, HOLES=HOLES, BOARD_W=BOARD_W, BOARD_H=BOARD_H), open(os.path.join(HERE, 'face.json'), 'w'), indent=1)
+                   JIG_WALL=JIG_WALL, HOLES=HOLES, BOARD_W=BOARD_W, BOARD_H=BOARD_H,
+                   NOTCH_X=NOTCH_X, NOTCH_Y=NOTCH_Y, NOTCH_R=NOTCH_R, RING_X=RING_X, RING_Y=RING_Y,
+                   OUTLINE=[(round(x, 4), round(y, 4)) for x, y in outline()]), open(os.path.join(HERE, 'face.json'), 'w'), indent=1)
 
     # Printable files: shell face down, plate phone side down, both sitting on z = 0
     def to_bed(wp):
@@ -385,7 +458,7 @@ if __name__ == '__main__':
     cq.exporters.export(dict(parts)['D5'], f'{R}/irled.stl', **coarse)
     x0, y0, x1, y1, h = BATTERY
     cq.exporters.export(box(x0 + 2, y0 + 3, PLATE_T + 0.1, x1 - 2, y1 - 3, PLATE_T + 4.0), f'{R}/battery.stl', **coarse)
-    cq.exporters.export(cyl(RING_X, RING_Y, 0, RING_DEPTH, 56.5).cut(cyl(RING_X, RING_Y, -1, 2, 45.5)), f'{R}/ring.stl', **coarse)
+    cq.exporters.export(cyl(RING_X, RING_Y, 0, RING_DEPTH, STEEL_RING_OD).cut(cyl(RING_X, RING_Y, -1, 2, 45.5)), f'{R}/ring.stl', **coarse)
     screws = cq.Workplane('XY')
     for x, y in HOLES:
         head = cq.Solid.makeCone(1.9, 1.0, 1.0, cq.Vector(x, y, 0.05), cq.Vector(0, 0, 1))
