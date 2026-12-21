@@ -13,6 +13,9 @@ idf_component_register(
         "subghz/devices/cc1101_configs.c"
         "infrared/infrared_signal.c"
         "lfrfid/em4100.c"
+        "lfrfid/lfrfid_dict_file.c"
+        "lfrfid/tools/t5577.c"
+        "toolbox/protocols/protocol_dict.c"
         "hid/hid_report.c"
     INCLUDE_DIRS "."
 )
