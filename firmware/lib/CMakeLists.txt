@@ -11,5 +11,6 @@ idf_component_register(
         "subghz/subghz_key.c"
         "infrared/infrared_signal.c"
         "lfrfid/em4100.c"
+        "hid/hid_report.c"
     INCLUDE_DIRS "."
 )
