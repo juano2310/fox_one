@@ -96,7 +96,7 @@ Iso14443_4aError iso14443_4a_poller_send_block(
     Iso14443_4aPoller* instance,
     const BitBuffer* tx_buffer,
     BitBuffer* rx_buffer) {
-    uint8_t response[264];
+    uint8_t response[PN532_DATA_MAX];
     size_t response_length = 0;
     bool more = false;
     const Pn532* pn532 = nfc_get_pn532(instance->nfc);

@@ -34,6 +34,10 @@ LDFLAGS := -pthread $(SANITIZE)
 # furi: the parts that do not touch the RTOS; port/furi_port.c is the rest.
 FURI_SOURCES := $(ROOT)/furi/core/string.c $(ROOT)/furi/core/record.c $(ROOT)/furi/core/pubsub.c \
 	$(ROOT)/furi/furi.c $(ROOT)/furi/flipper.c $(HOST)/port/furi_port.c
+# furi without flipper.c (the app registry), so a lib unit test can link the
+# libraries that now use furi (strings, check, threads) without the firmware.
+FURI_TEST_SOURCES := $(ROOT)/furi/core/string.c $(ROOT)/furi/core/record.c \
+	$(ROOT)/furi/core/pubsub.c $(ROOT)/furi/furi.c $(HOST)/port/furi_port.c
 # Each lib/**/test/test_<name>.c is a unit test, built with every library into build_host/test_<name>.
 LIB_SOURCES := $(shell find $(ROOT)/lib -name '*.c' -not -path '*/test/*')
 LIB_TESTS := $(filter-out %/test_toolbox.c,$(shell find $(ROOT)/lib -path '*/test/test_*.c'))
@@ -76,7 +80,7 @@ $(BUILD)/test_toolbox: $(ROOT)/lib/toolbox/test/test_toolbox.c $(wildcard $(ROOT
 
 vpath test_%.c $(sort $(dir $(LIB_TESTS)))
 
-$(BUILD)/test_%: test_%.c $(LIB_SOURCES)
+$(BUILD)/test_%: test_%.c $(LIB_SOURCES) $(FURI_TEST_SOURCES)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $^ $(LDFLAGS) -o $@
 
