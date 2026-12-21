@@ -20,5 +20,6 @@ void furi_hal_init(void) {
 
     furi_hal_resources_init();
     furi_hal_bus_init();
+    furi_hal_nfc_init();
     FURI_LOG_I(TAG, "Init OK: %s, target %s", furi_hal_version_get_name(), furi_hal_version_get_target());
 }

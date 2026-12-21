@@ -7,5 +7,6 @@
 void furi_hal_init(void) {
     furi_hal_bus_init();
     furi_hal_usb_init();
+    furi_hal_nfc_init();
     FURI_LOG_I("FuriHal", "Host target: simulated hardware");
 }
