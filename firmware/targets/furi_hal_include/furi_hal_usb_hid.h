@@ -4,7 +4,15 @@
  * Flipper's furi_hal_usb_hid.h, so apps ported from it compile unchanged.
  *
  * Fox One is always a composite USB device (HID and a serial port), so there
- * is no configuration to switch to first: see furi_hal_usb.h. */
+ * is no configuration to switch to first: see furi_hal_usb.h. Reports can be
+ * sent whenever a host has configured the device, whatever
+ * furi_hal_usb_set_config was given.
+ *
+ * Each call sends one report and waits for the previous one to have gone out
+ * (up to 50 ms; false if it has not, or if no host is connected). The state
+ * callback runs in a thread of its own, never in an interrupt. A BIOS that
+ * asks for the boot protocol gets the keyboard only; mouse and media-key
+ * calls then return false, as on Flipper. */
 
 #include <stdbool.h>
 #include <stdint.h>
