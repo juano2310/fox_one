@@ -13,7 +13,7 @@ phone sends back what the user did. The link is specified in
 |---|---|---|
 | `furi/` | `furi/` | Core: threads, mutexes, queues, timers, pubsub, records, strings. On the board it wraps FreeRTOS |
 | `targets/furi_hal_include/` | `targets/furi_hal_include/` | The hardware API every target implements |
-| `targets/fox1/furi_hal/` | `targets/f7/furi_hal/` | The board: pin map, buses, BLE, both CC1101s, PN532, SD card, fuel gauge |
+| `targets/fox1/furi_hal/` | `targets/f7/furi_hal/` | The board: pin map, buses, BLE, USB, both CC1101s, PN532, SD card, fuel gauge |
 | `targets/host/` | none | A PC build with simulated hardware, for tests |
 | `lib/` | `lib/` | Hardware-independent code: CC1101 and PN532 drivers, the Flipper file format, Sub-GHz, infrared and RFID protocols, JSON and frame codec |
 | `applications/services/` | `applications/services/` | `bt`, `rpc`, `gui`, `storage`, `power`, `notification`, `loader` |
@@ -54,10 +54,25 @@ Requires ESP-IDF v5.5. The build was verified with v5.5.6.
 cd firmware
 idf.py set-target esp32s3
 idf.py build
-idf.py -p <port> flash monitor
 ```
 
-The board flashes and logs over its USB-C port (the ESP32-S3's native USB).
+The USB-C port is the firmware's own USB device (TinyUSB): a serial port that
+carries the log, and a keyboard/mouse for apps. See
+[`../docs/hardware/usb.md`](../docs/hardware/usb.md). That serial port cannot
+reset the chip, so esptool's automatic reset does not work and flashing needs
+the ROM download mode:
+
+1. Hold BOOT, press and release RESET, release BOOT. The board appears as the
+   ESP32-S3's "USB JTAG/serial debug unit" (`303A:1001`), on another port than
+   Fox One's serial port.
+2. `idf.py -p <download port> flash`. esptool restarts the chip when it is
+   done (or press RESET).
+3. `idf.py -p <Fox One port> monitor` shows the log, starting with the last
+   2 KB printed before the terminal opened.
+
+A build directory made before the switch to TinyUSB keeps the old console
+setting in `sdkconfig`: delete `sdkconfig` (or run `idf.py fullclean` and delete
+it) so `sdkconfig.defaults` applies again.
 
 ## Test without the board
 
@@ -102,7 +117,7 @@ app its 802.15.4 radio. The module is empty when new and has no USB port of its
 own, so it is loaded through the main processor:
 
 1. On the phone, open Zigbee / Thread, Radio firmware, Open bridge.
-2. On the computer, with the board's USB cable:
+2. On the computer, on Fox One's serial port (the one that shows the log):
 
    ```
    cd firmware/h2
@@ -112,8 +127,9 @@ own, so it is loaded through the main processor:
 
 3. Press Done on the phone.
 
-While the bridge is open the USB port carries the H2's boot loader instead of
-the board's log. The speed must stay at 115200.
+While the bridge is open the serial port carries the H2's boot loader instead of
+the board's log. The speed must stay at 115200. The radio is already in its boot
+loader, so esptool's reset attempts have no effect and are not needed.
 
 ## Status
 
@@ -128,6 +144,7 @@ the board's log. The speed must stay at 115200.
 | iButton | Reads the ROM of a 1-Wire key |
 | Zigbee / Thread | Lists the networks that answer a beacon request and measures channel energy |
 | Files | Browses the SD card |
+| USB | Serial port with the log, keyboard, mouse and media keys for apps (Flipper's `furi_hal_usb*` API) |
 
 Saved files use Flipper's formats and folders (`/subghz`, `/infrared`,
 `/lfrfid`), so cards can be swapped with a Flipper. Files of a kind this
@@ -139,7 +156,8 @@ The board build compiles without warnings and the libraries and applications
 pass the host tests, but **nothing has run on the board yet**. Everything in
 `targets/fox1` is untested against the real parts: BLE and pairing, the pulse
 capture and playback on the RMT peripheral that Sub-GHz, infrared and RFID
-share, the CC1101 and EM4095 settings, the H2 link and its flashing bridge.
+share, the CC1101 and EM4095 settings, the H2 link and its flashing bridge, the USB
+device and the log on its serial port.
 Expect to tune timing and levels at bring-up.
 
 ### Limits

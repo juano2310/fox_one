@@ -7,6 +7,9 @@
 #define TAG "FuriHal"
 
 void furi_hal_init(void) {
+    /* First, as the log goes over USB: lines logged before it are lost. */
+    furi_hal_usb_init();
+
     /* The Bluetooth controller keeps its calibration data in NVS. */
     esp_err_t err = nvs_flash_init();
     if(err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {

@@ -15,6 +15,9 @@
 #include "furi_hal_rfid.h"
 #include "furi_hal_sd.h"
 #include "furi_hal_subghz.h"
+#include "furi_hal_usb.h"
+#include "furi_hal_usb_cdc.h"
+#include "furi_hal_usb_hid.h"
 #include "furi_hal_version.h"
 
 #ifdef __cplusplus

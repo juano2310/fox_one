@@ -1,0 +1,7 @@
+## IDF Component Manager Manifest File
+dependencies:
+  # TinyUSB with Espressif's port and CDC-ACM helpers, for the USB device
+  # (furi_hal_usb*.c). 2.4.0 builds with ESP-IDF 5.5.
+  espressif/esp_tinyusb:
+    version: "2.4.0"
+  idf: ">=5.5"
