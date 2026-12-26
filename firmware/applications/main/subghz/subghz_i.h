@@ -17,6 +17,7 @@
 #include <gui/view_dispatcher.h>
 #include <notification/notification.h>
 #include <storage/storage.h>
+#include <subghz/devices/cc1101_configs.h>
 #include <subghz/subghz_key.h>
 
 #include "scenes/subghz_scene.h"

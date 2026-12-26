@@ -30,6 +30,29 @@ void furi_hal_pulse_rx_stop(FuriHalPulseRx* rx);
  */
 bool furi_hal_pulse_tx(int gpio, const int32_t* timings, size_t count, uint32_t repeat, uint32_t carrier_hz, uint8_t duty_percent);
 
+/**
+ * Play timings once on a pin that idles high: positive = high, negative =
+ * low. The RMT output is inverted, so the pin stays high from the moment the
+ * channel takes it until the first low, and it is left high.
+ */
+bool furi_hal_pulse_tx_idle_high(int gpio, const int32_t* timings, size_t count);
+
+/**
+ * Streamed playback, for signals produced while they are sent. `yield` gives
+ * the next level and how long to hold it (microseconds, any length), or
+ * false at the end. It is called from rmt_transmit() first, then from the
+ * RMT interrupt each time 48 symbols have gone out: it must be quick and must
+ * not block. If it is late the output glitches (the RMT holds 96 symbols and
+ * nothing more). The pin starts and ends low.
+ */
+typedef bool (*FuriHalPulseTxYield)(void* context, bool* level, uint32_t* duration);
+typedef struct FuriHalPulseTxStream FuriHalPulseTxStream;
+FuriHalPulseTxStream* furi_hal_pulse_tx_stream_start(int gpio, FuriHalPulseTxYield yield, void* context);
+/** True once yield has ended the signal and the last level has gone out. */
+bool furi_hal_pulse_tx_stream_is_done(const FuriHalPulseTxStream* stream);
+/** Stop (mid-signal if need be), free, and leave the pin low. */
+void furi_hal_pulse_tx_stream_stop(FuriHalPulseTxStream* stream);
+
 #ifdef __cplusplus
 }
 #endif

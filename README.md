@@ -163,8 +163,11 @@ ESP-IDF v5.5 project for the ESP32-S3 on the board.
 cd firmware
 idf.py set-target esp32s3
 idf.py build
-idf.py -p <port> flash monitor
 ```
+
+To flash, put the board in download mode (hold BOOT, press RESET) and run
+`idf.py -p <port> flash` on the port that appears; the log is on Fox One's own
+USB serial port (`firmware/README.md`, "Build and flash").
 
 `firmware/h2` is a second project, for the board's ESP32-H2 radio. The main firmware
 can also run on a PC with simulated hardware (`make -C firmware/targets/host test`).

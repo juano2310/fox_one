@@ -23,7 +23,7 @@ uint64_t em4100_encode(const uint8_t data[EM4100_DATA_SIZE]) {
     return (frame << 5) | ((uint64_t)columns << 1); /* column parity, stop bit 0 */
 }
 
-static bool frame_decode(uint64_t frame, uint8_t data[EM4100_DATA_SIZE]) {
+bool em4100_decode_frame(uint64_t frame, uint8_t data[EM4100_DATA_SIZE]) {
     if((frame & HEADER_MASK) != HEADER_MASK || (frame & 1) != 0) {
         return false;
     }
@@ -73,13 +73,22 @@ static bool push_half(Em4100Decoder* decoder, bool level, uint8_t data[EM4100_DA
         }
     }
     uint64_t frame;
-    return (halves_to_frame(decoder, true, &frame) && frame_decode(frame, data)) ||
-           (halves_to_frame(decoder, false, &frame) && frame_decode(frame, data));
+    return (halves_to_frame(decoder, true, &frame) && em4100_decode_frame(frame, data)) ||
+           (halves_to_frame(decoder, false, &frame) && em4100_decode_frame(frame, data));
 }
 
 bool em4100_decoder_feed(Em4100Decoder* decoder, bool level, uint32_t duration_us, uint8_t data[EM4100_DATA_SIZE]) {
+    return em4100_decoder_feed_clocked(decoder, 64, level, duration_us, data);
+}
+
+bool em4100_decoder_feed_clocked(
+    Em4100Decoder* decoder,
+    uint8_t clock_per_bit,
+    bool level,
+    uint32_t duration_us,
+    uint8_t data[EM4100_DATA_SIZE]) {
     /* A level lasts one or two half-bits; anything else is not this tag. */
-    const uint32_t half = EM4100_HALF_BIT_US;
+    const uint32_t half = (uint32_t)clock_per_bit * 4u;
     unsigned halves = 0;
     if(duration_us > half / 2 && duration_us <= half + half / 2) {
         halves = 1;
@@ -100,12 +109,17 @@ bool em4100_decoder_feed(Em4100Decoder* decoder, bool level, uint32_t duration_u
 }
 
 size_t em4100_encode_timings(const uint8_t data[EM4100_DATA_SIZE], int32_t* timings, size_t max) {
+    return em4100_encode_timings_clocked(data, 64, timings, max);
+}
+
+size_t em4100_encode_timings_clocked(const uint8_t data[EM4100_DATA_SIZE], uint8_t clock_per_bit, int32_t* timings, size_t max) {
+    const int32_t half_us = (int32_t)clock_per_bit * 4;
     const uint64_t frame = em4100_encode(data);
     size_t count = 0;
     for(int half = 0; half < 128; half++) {
         const bool bit = (frame >> (63 - half / 2)) & 1;
         const bool level = (half % 2 == 0) ? bit : !bit; /* 1 = high then low */
-        const int32_t step = level ? EM4100_HALF_BIT_US : -EM4100_HALF_BIT_US;
+        const int32_t step = level ? half_us : -half_us;
         if(count > 0 && (timings[count - 1] > 0) == level) {
             timings[count - 1] += step;
         } else {
@@ -143,4 +157,18 @@ bool em4100_load(uint8_t data[EM4100_DATA_SIZE], const char* path) {
                     flipper_format_read_hex(file, "Data", data, EM4100_DATA_SIZE);
     flipper_format_free(file);
     return ok;
+}
+
+void em4100_to_t5577(const uint8_t data[EM4100_DATA_SIZE], uint8_t clock_per_bit, LFRFIDT5577* t5577) {
+    uint32_t bitrate = LFRFID_T5577_BITRATE_RF_64;
+    if(clock_per_bit == 32) {
+        bitrate = LFRFID_T5577_BITRATE_RF_32;
+    } else if(clock_per_bit == 16) {
+        bitrate = LFRFID_T5577_BITRATE_RF_16;
+    }
+    const uint64_t frame = em4100_encode(data);
+    t5577->block[0] = LFRFID_T5577_MODULATION_MANCHESTER | bitrate | (2u << LFRFID_T5577_MAXBLOCK_SHIFT);
+    t5577->block[1] = (uint32_t)(frame >> 32);
+    t5577->block[2] = (uint32_t)frame;
+    t5577->blocks_to_write = 3;
 }

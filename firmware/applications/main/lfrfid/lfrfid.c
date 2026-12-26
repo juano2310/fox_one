@@ -12,12 +12,14 @@
 #include <gui/scene_manager.h>
 #include <gui/view_dispatcher.h>
 #include <lfrfid/em4100.h>
+#include <lfrfid/lfrfid_worker.h>
 #include <notification/notification.h>
 #include <storage/storage.h>
 
-/* 125 kHz RFID: read EM4100 tags (the common read-only fobs and cards) and
- * keep them on the card as /ext/lfrfid/<name>.rfid, the format Flipper uses.
- * The board's front end is a reader, so tags are read and stored, not emulated. */
+/* 125 kHz RFID: read EM4100 tags (the common read-only fobs and cards),
+ * keep them on the card as /ext/lfrfid/<name>.rfid, the format Flipper uses,
+ * and write a saved tag to a T5577 blank (Flipper's LFRFIDWorker). The
+ * board's front end is a reader, so tags are not emulated. */
 
 #define LFRFID_FOLDER "lfrfid"
 #define LFRFID_EXTENSION ".rfid"
@@ -39,6 +41,7 @@ typedef enum {
     X(save_name, SaveName)   \
     X(saved, Saved)          \
     X(delete, Delete)        \
+    X(write, Write)          \
     X(done, Done)
 
 typedef enum {
@@ -55,6 +58,7 @@ typedef enum {
     LfRfidCustomEventDialogRight,
     LfRfidCustomEventTextDone,
     LfRfidCustomEventPopupDone,
+    LfRfidCustomEventWrite = 110, /* + LFRFIDWorkerWriteResult */
 } LfRfidCustomEvent;
 
 typedef struct {
@@ -78,6 +82,9 @@ typedef struct {
 
     bool done_ok;
     uint32_t done_return_scene;
+
+    ProtocolDict* dict;
+    LFRFIDWorker* worker;
 } LfRfid;
 
 static void lfrfid_dialog_callback(DialogExResult result, void* context) {
@@ -188,6 +195,7 @@ static void lfrfid_scene_key_info_on_enter(void* context) {
     if(app->from_file) {
         furi_string_cat_printf(app->text, "\nFile %s", app->name);
         dialog_ex_set_left_button_text(app->dialog_ex, "Delete");
+        dialog_ex_set_right_button_text(app->dialog_ex, "Write");
     } else {
         dialog_ex_set_center_button_text(app->dialog_ex, "Save");
     }
@@ -213,6 +221,10 @@ static bool lfrfid_scene_key_info_on_event(void* context, SceneManagerEvent even
     }
     if(event.event == LfRfidCustomEventDialogLeft && app->from_file) {
         scene_manager_next_scene(app->scene_manager, LfRfidSceneDelete);
+        return true;
+    }
+    if(event.event == LfRfidCustomEventDialogRight && app->from_file) {
+        scene_manager_next_scene(app->scene_manager, LfRfidSceneWrite);
         return true;
     }
     return false;
@@ -350,6 +362,59 @@ static bool lfrfid_scene_delete_on_event(void* context, SceneManagerEvent event)
 static void lfrfid_scene_delete_on_exit(void* context) {
     LfRfid* app = context;
     dialog_ex_reset(app->dialog_ex);
+}
+
+/* ---- scene: write (to a T5577, then read back) ---- */
+
+static void lfrfid_write_callback(LFRFIDWorkerWriteResult result, void* context) {
+    LfRfid* app = context;
+    view_dispatcher_send_custom_event(app->view_dispatcher, LfRfidCustomEventWrite + (uint32_t)result);
+}
+
+static void lfrfid_scene_write_on_enter(void* context) {
+    LfRfid* app = context;
+    app->dict = protocol_dict_alloc(lfrfid_protocols, LFRFIDProtocolMax);
+    protocol_dict_set_data(app->dict, LFRFIDProtocolEM4100, app->data, EM4100_DATA_SIZE);
+    app->worker = lfrfid_worker_alloc(app->dict);
+    lfrfid_worker_start_thread(app->worker);
+    lfrfid_worker_write_start(app->worker, LFRFIDProtocolEM4100, lfrfid_write_callback, app);
+    loading_set_text(app->loading, "Hold a T5577 tag against the back of Fox One");
+    view_dispatcher_switch_to_view(app->view_dispatcher, LfRfidViewLoading);
+}
+
+static bool lfrfid_scene_write_on_event(void* context, SceneManagerEvent event) {
+    LfRfid* app = context;
+    if(event.type != SceneManagerEventTypeCustom || event.event < LfRfidCustomEventWrite) {
+        return false;
+    }
+    switch(event.event - LfRfidCustomEventWrite) {
+    case LFRFIDWorkerWriteOK:
+        notification_message(app->notifications, &sequence_success);
+        lfrfid_show_done(app, true, "Written", LfRfidSceneKeyInfo);
+        break;
+    case LFRFIDWorkerWriteProtocolCannotBeWritten:
+        lfrfid_show_done(app, false, "This kind of tag cannot be written", LfRfidSceneKeyInfo);
+        break;
+    case LFRFIDWorkerWriteFobCannotBeWritten:
+        lfrfid_show_done(app, false, "The tag did not take the data. Is it a T5577?", LfRfidSceneKeyInfo);
+        break;
+    case LFRFIDWorkerWriteTooLongToWrite:
+        loading_set_text(app->loading, "Still trying. Move the tag a little, or try another T5577");
+        break;
+    default:
+        break;
+    }
+    return true;
+}
+
+static void lfrfid_scene_write_on_exit(void* context) {
+    LfRfid* app = context;
+    lfrfid_worker_stop(app->worker);
+    lfrfid_worker_stop_thread(app->worker);
+    lfrfid_worker_free(app->worker);
+    protocol_dict_free(app->dict);
+    app->worker = NULL;
+    app->dict = NULL;
 }
 
 /* ---- scene: done ---- */

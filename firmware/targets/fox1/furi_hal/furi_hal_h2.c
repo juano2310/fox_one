@@ -3,11 +3,10 @@
 
 #include <furi.h>
 #include <furi_hal_h2.h>
+#include <furi_hal_usb_cdc.h>
 
 #include "driver/gpio.h"
 #include "driver/uart.h"
-#include "driver/usb_serial_jtag.h"
-#include "esp_log.h"
 #include "furi_hal_resources.h"
 
 #define TAG "FuriHalH2"
@@ -146,20 +145,30 @@ const char* furi_hal_h2_get_version(void) {
     return version;
 }
 
-/* ---- flashing bridge ---- */
+/* ---- flashing bridge ----
+ *
+ * The bridge takes the board's USB serial port (furi_hal_usb_cdc.h) like any
+ * app: the log stops reaching it until the bridge closes. The computer's DTR
+ * and RTS do not reach the radio (the bridge holds it in its boot loader
+ * already), so esptool's reset attempts do nothing. */
+
+#define BRIDGE_CDC_IF 0
+
+/* No callbacks: the worker polls. Setting them is what takes the port. */
+static CdcCallbacks bridge_callbacks;
 
 static int32_t bridge_worker(void* context) {
     UNUSED(context);
     uint8_t* buffer = malloc(BRIDGE_CHUNK);
     furi_check(buffer);
     while(bridge_run) {
-        int count = usb_serial_jtag_read_bytes(buffer, BRIDGE_CHUNK, pdMS_TO_TICKS(2));
+        int32_t count = furi_hal_cdc_receive(BRIDGE_CDC_IF, buffer, BRIDGE_CHUNK);
         if(count > 0) {
             uart_write_bytes(H2_UART, buffer, (size_t)count);
         }
         count = uart_read_bytes(H2_UART, buffer, BRIDGE_CHUNK, pdMS_TO_TICKS(2));
         if(count > 0) {
-            usb_serial_jtag_write_bytes(buffer, (size_t)count, pdMS_TO_TICKS(100));
+            furi_hal_cdc_send(BRIDGE_CDC_IF, buffer, (uint16_t)count);
         }
     }
     free(buffer);
@@ -171,17 +180,8 @@ bool furi_hal_h2_bridge_start(void) {
         return true;
     }
     uart_open();
-    if(!usb_serial_jtag_is_driver_installed()) {
-        usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-        config.rx_buffer_size = 4096;
-        config.tx_buffer_size = 4096;
-        if(usb_serial_jtag_driver_install(&config) != ESP_OK) {
-            return false;
-        }
-    }
     FURI_LOG_W(TAG, "Flashing bridge on: this log stops until it is closed");
-    usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(100));
-    esp_log_level_set("*", ESP_LOG_NONE); /* the USB port now carries the radio's bytes only */
+    furi_hal_cdc_set_callbacks(BRIDGE_CDC_IF, &bridge_callbacks, NULL);
     reset_radio(true);
     bridge_run = true;
     bridge_thread = furi_thread_alloc_ex("H2Bridge", 3072, bridge_worker, NULL);
@@ -198,9 +198,7 @@ void furi_hal_h2_bridge_stop(void) {
     furi_thread_join(bridge_thread);
     furi_thread_free(bridge_thread);
     bridge_thread = NULL;
-    /* Give the USB port back to the log, which does not go through this driver. */
-    usb_serial_jtag_driver_uninstall();
-    esp_log_level_set("*", ESP_LOG_INFO);
+    furi_hal_cdc_set_callbacks(BRIDGE_CDC_IF, NULL, NULL); /* the port goes back to the log */
     FURI_LOG_I(TAG, "Flashing bridge off");
     reset_radio(false);
 }

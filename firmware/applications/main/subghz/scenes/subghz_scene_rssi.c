@@ -4,9 +4,16 @@
  * the radio that covers the frequency and refreshes the reading on each tick. */
 
 static void subghz_scene_rssi_tune(SubGhz* subghz) {
-    if(!furi_hal_subghz_rx(subghz_frequencies[subghz->frequency_index])) {
+    /* Flipper's sequence: reset, preset, frequency (which picks the radio), receive. */
+    const uint32_t frequency = subghz_frequencies[subghz->frequency_index];
+    if(!furi_hal_subghz_is_frequency_valid(frequency)) {
         variable_item_set_current_value_text(subghz->rssi_item, "no radio");
+        return;
     }
+    furi_hal_subghz_idle();
+    furi_hal_subghz_load_custom_preset(subghz_device_cc1101_preset_ook_650khz_async_regs);
+    furi_hal_subghz_set_frequency_and_path(frequency);
+    furi_hal_subghz_rx();
 }
 
 static void subghz_scene_rssi_frequency_changed(VariableItem* item) {
