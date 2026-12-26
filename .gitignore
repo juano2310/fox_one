@@ -28,3 +28,6 @@ firmware/h2/sdkconfig
 firmware/h2/sdkconfig.old
 fox_one.code-workspace
 CLAUDE.md
+
+# The web site, built (site/build.py)
+_site/

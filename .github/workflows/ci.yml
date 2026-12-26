@@ -1,0 +1,126 @@
+# Checks every pull request and every change to main: the firmware's tests on a PC, both firmwares built
+# for the board, the phone app, and the web site. release.yml runs the same jobs with a version, and
+# publishes the firmware they leave.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: The version to build into the firmware
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  host:
+    name: Firmware tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unit tests, then the end-to-end test
+        working-directory: firmware
+        run: make -C targets/host all test
+
+      - name: Keep the simulated device's log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: host-test-log
+          path: firmware/build_host/host_test.log
+
+  firmware:
+    name: Firmware build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: espressif/idf:v5.5.6
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version || '0.0.0' }}      # 0.0.0: not a release
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Put the version in
+        run: |
+          sed -i "s/^#define FOX_FIRMWARE_VERSION .*/#define FOX_FIRMWARE_VERSION \"$VERSION\"/" firmware/targets/fox1/furi_hal/furi_hal_version.c
+          sed -i "s/^#define H2_VERSION .*/#define H2_VERSION \"$VERSION\"/" firmware/h2/main/h2_main.c
+
+      - name: Build for the main processor (ESP32-S3)
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C firmware -B "$PWD/out/s3" build
+
+      - name: Build for the second radio (ESP32-H2)
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C firmware/h2 -B "$PWD/out/h2" build
+
+      # Also stops if a build is not for the chip or the version it should be for
+      - name: Pack
+        run: python3 firmware/scripts/pack_release.py "$VERSION" out/s3 out/h2 dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/
+          if-no-files-found: error
+
+      # The .elf files turn an address from a crash into a line of code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-symbols
+          path: |
+            out/s3/fox_one.elf
+            out/h2/fox_h2.elf
+
+  app:
+    name: Phone app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+      - name: Build for Android
+        run: flutter build apk --debug --target-platform android-arm64
+
+  site:
+    name: Web site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: python3 site/build.py --out _site
