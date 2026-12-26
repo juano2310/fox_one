@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install the firmware. Fox One</title>
+<meta name="claude:search" content="The firmware installer of Fox One, a pocket radio tool. A dark page that writes the latest firmware to the device from the browser over USB, with a choice to keep or erase its settings, a progress line and help for when it does not connect.">
+<meta name="description" content="Install or update the Fox One firmware from the browser, over USB.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0a09">
+<link rel="canonical" href="{{SITE_URL}}install/">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="../site.css">
+<script type="application/json" id="installer">{{INSTALLER}}</script>
+<script type="module" src="install.js"></script>
+</head>
+<body class="rd">
+<nav class="rd-sitenav site-nav" aria-label="Site">
+  <a class="rd-lockup" href="../" aria-label="Fox One, home"><img class="lockup__mark" src="../img/mark.webp" width="28" height="28" alt=""><span class="rd-lockup__name">Fox One</span></a>
+  <span></span>
+  <a class="rd-action rd-sitenav__end" href="https://github.com/juano2310/fox_one">Source</a>
+</nav>
+<main>
+  <div class="page page--top">
+    <h1 class="rd-display">Install over USB.</h1>
+    <p>For a new Fox One, and for every update. It works in Chrome and Edge on a computer.</p>
+  </div>
+  <form class="installer" id="flasher" data-state="idle" novalidate>
+    <fieldset class="choices" data-when-supported>
+      <legend class="rd-section-label">What is on it now</legend>
+      <label class="rd-index-row choice"><input type="radio" name="mode" value="keep" checked><span class="choice__mark" aria-hidden="true"></span><span class="rd-index-row__main"><span class="rd-index-row__title">Keep the settings.</span><span class="rd-index-row__detail">The pairing code and the paired phones stay</span></span></label>
+      <label class="rd-index-row choice"><input type="radio" name="mode" value="erase"><span class="choice__mark" aria-hidden="true"></span><span class="rd-index-row__main"><span class="rd-index-row__title">Erase everything first.</span><span class="rd-index-row__detail">For a board that ran something else, or to start over. The microSD card is not touched</span></span></label>
+    </fieldset>
+    <section aria-labelledby="flash-label">
+      <span class="rd-section-label" id="flash-label">Install</span>
+      <div class="flash__body" id="flash-status">
+        <div class="flash__text">
+          <h2 class="rd-title" id="flash-title">Install the firmware.</h2>
+          <div class="flash__detail" id="flash-detail">The installer needs JavaScript.</div>
+          <p class="visually-hidden" role="status" id="flash-say"></p>
+        </div>
+        <div class="flash__meter">
+          <div class="flash__bar" id="flash-bar" role="progressbar" aria-labelledby="flash-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <span class="rd-label flash__pct" id="flash-pct"></span>
+        </div>
+        <div class="flash__actions">
+          <button class="rd-button rd-button--filled" type="button" id="flash-start" disabled data-when-supported>Install</button>
+          <span class="flash__more" id="flash-actions"></span>
+        </div>
+      </div>
+      <details class="flash__log" id="flash-log-box" hidden>
+        <summary class="rd-action">Log</summary>
+        <pre id="flash-log" tabindex="0"></pre>
+        <button class="rd-action" type="button" id="flash-log-copy">Copy the log</button>
+      </details>
+    </section>
+  </form>
+  <section class="rd-band">
+    <span class="rd-section-label">If it does not connect</span>
+    <ol class="facts">
+      <li class="fact"><span class="rd-index-row__num">01</span><h3 class="rd-row-text">The cable</h3><p>Use one that carries data, on a port of the computer itself, not a hub.</p></li>
+      <li class="fact"><span class="rd-index-row__num">02</span><h3 class="rd-row-text">The port</h3><p>In download mode it is called "USB JTAG/serial debug unit". The port called "Fox One" cannot be written to.</p></li>
+      <li class="fact"><span class="rd-index-row__num">03</span><h3 class="rd-row-text">Other programs</h3><p>Close a serial monitor that has the port open.</p></li>
+    </ol>
+    <div class="actions"><a class="rd-button" href="../">Back to the site</a></div>
+  </section>
+</main>
+<footer class="rd-footer">
+  <div class="footer__lead">
+    <span class="rd-lockup"><img class="lockup__mark" src="../img/mark.webp" width="28" height="28" alt=""><span class="rd-lockup__name">Fox One</span></span>
+    <a class="rd-byline" href="https://rissodesign.com/"><svg class="rd-mark" viewBox="0 0 48 48" aria-hidden="true"><path class="rd-mark__frame" d="M12 3H45V45H3V12Z"/><path class="rd-mark__r" d="M17 37V13H27L32 18V22L27 27H17M23 27L30 34V37"/></svg>By Risso Design</a>
+  </div>
+</footer>
+</body>
+</html>

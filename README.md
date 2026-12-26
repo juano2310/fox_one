@@ -8,6 +8,7 @@ fox_one/
   lib/ test/ tool/      Flutter app (this folder is the Flutter project root)
   docs/PROTOCOL.md      The link protocol both sides implement
   firmware/             ESP32-S3 firmware, laid out like flipperzero-firmware
+  site/                 The site that promotes the device (GitHub Pages)
 ```
 
 ## How the two halves fit
@@ -172,3 +173,36 @@ USB serial port (`firmware/README.md`, "Build and flash").
 `firmware/h2` is a second project, for the board's ESP32-H2 radio. The main firmware
 can also run on a PC with simulated hardware (`make -C firmware/targets/host test`).
 Layout, status and how to add an application are in `firmware/README.md`.
+
+## Website
+
+`site/` is the site that promotes the device, at https://juano2310.github.io/fox_one/.
+It is written in the Risso Design system, like the sites of the studio's other
+products, and its pictures are renders of the case model. `python site\build.py`
+writes it to `_site/`. `site/README.md` says how it is put together, how to
+change it and how the pictures are made.
+
+## Releases
+
+GitHub Actions does the building (`.github/workflows/`):
+
+| Workflow | When | What |
+|---|---|---|
+| CI | Every pull request, every change to `main` | The firmware's tests on a PC, both firmwares for the board, the app's analysis, tests and an Android build, the site |
+| Release | By hand: Actions > Release > Run workflow | Runs CI, then publishes the firmware and the Android app. An empty version means the next one |
+| Pages | A change to the site on `main`, and after a release | Publishes the site, with the latest release in its installer |
+
+**Firmware updates** go over USB, from https://juano2310.github.io/fox_one/install/
+in Chrome or Edge. It needs download mode (hold BOOT, press RESET, let go of
+BOOT) and keeps the pairing code and paired phones unless told to erase. The
+version in the source stays `0.1.0`; the Release workflow puts the real one in.
+
+**The Android app** is only published once the repository has its signing key.
+Make it once and keep a copy of the file and the password: an app signed with
+another key cannot be installed over this one.
+
+```
+keytool -genkeypair -keystore foxone.jks -alias foxone -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Fox One"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\foxone.jks")) | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```

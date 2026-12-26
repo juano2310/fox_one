@@ -1,0 +1,342 @@
+/* ==========================================================================
+   Part 3. What this site adds to the Risso Design system.
+   The page is one dark column of bands parted by hairline rules, like rissodesign.com, and it shows its
+   product the way the Orchestrator and Tap Deck sites do: a picture of the device with nothing lit, and the
+   page lays over it what the device does. Fox One has no screen, so that is two lights and the five bands,
+   drawn in hairlines where their antennas are. Colour is used for one thing only: the two lights.
+   ========================================================================== */
+:root {
+  /* the two lights of the board: D1 green, D2 orange */
+  --led-status: #68e87e;
+  --led-charge: #ff8a2e;
+  --ease: cubic-bezier(.2, .6, .2, 1);
+}
+
+html { background: var(--rd-bg); color-scheme: dark; scroll-padding-top: var(--rd-topbar-height); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+img, picture { display: block; max-width: 100%; }
+:where(.rd) :where(h1, h2, h3, p, dl, dd, ul, ol, figure) { margin: 0; }
+:where(.rd) :where(ul, ol) { padding: 0; list-style: none; }
+.rd [hidden] { display: none !important; }
+:where(.rd) button { font: inherit; color: inherit; }
+.rd code { font-family: var(--font-mono); font-size: 13px; }
+
+/* Going from one page of the site to another fades for 160 ms, where the browser can do it */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+.skip { position: absolute; left: var(--rd-space-5); top: -100px; z-index: 20; }
+.skip:focus { top: var(--rd-space-2); }
+
+/* Site nav: stays in reach, so the source is always at the upper right */
+.site-nav { position: sticky; top: 0; z-index: 10; background: var(--rd-bg); }
+.site-nav .rd-action { padding: 18px 0; }
+.lockup__mark { display: block; flex: none; width: 28px; height: 28px; }
+@media (max-width: 479px) { .rd-lockup__name { font-size: 13px; letter-spacing: 2.6px; } }
+
+/* ---------------------------------------------------------------- pictures with lights
+   .shot holds a picture of the device with both lights off. Over it lies .leds: one layer per light, white with
+   its light as the alpha channel (tools/post.py), placed by --x --y --w --h in hundredths of the picture.
+   The layer is a mask; its colour comes from the light it is, and site.js turns it on and off as the firmware does. */
+.shot { position: relative; display: block; }
+.shot > picture, .shot > picture > img { display: block; width: 100%; height: auto; }
+.leds { position: absolute; inset: 0; display: block; pointer-events: none; }
+.led { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--w) * 1%); height: calc(var(--h) * 1%); display: block;
+  background: radial-gradient(closest-side, #fff 0, #fff 10%, var(--c, transparent) 34%); opacity: 0;
+  -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat;
+  transition: opacity 70ms linear; }
+.led[data-led="status"] { --c: var(--led-status); }
+.led[data-led="charge"] { --c: var(--led-charge); }
+.led[data-state="on"] { opacity: 1; }
+.led[data-state="slow"] { opacity: 1; transition-duration: 420ms; }
+html:not(.motion) .led { transition: none; }
+/* the same light as a dot beside a word */
+.rd-status[data-state]::before { transition: background-color 160ms; }
+.rd-status[data-state="work"]::before { background: var(--rd-text); }
+.rd-status[data-state="ok"]::before { background: var(--rd-ok); }
+.rd-status[data-state="led"]::before { background: var(--led-status); }
+.rd-status[data-state="off"]::before { background: var(--rd-faint); }
+
+/* ---------------------------------------------------------------- bands drawn over the face
+   .zones is a drawing in the picture's own pixels (tools/page.py projects it onto the face). A band is a group:
+   the outline of its antenna, and rings that leave from it. One band shows at a time. */
+.zones { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; }
+.zones path { vector-effect: non-scaling-stroke; stroke: var(--rd-text); stroke-width: 1; stroke-linejoin: miter; }
+.zone { opacity: 0; transition: opacity 260ms linear; }
+.zone.is-on { opacity: 1; }
+.zone__mark { stroke-width: 1.25px; }
+.zone__wave { transform-box: view-box; opacity: 0; }
+.motion .zone__mark { stroke-dasharray: 2400; stroke-dashoffset: 2400; transition: stroke-dashoffset 1500ms cubic-bezier(.45, 0, .55, 1); }
+.motion .zone.is-on .zone__mark { stroke-dashoffset: 0; }
+.motion .zone.is-on .zone__wave { animation: wave 2700ms cubic-bezier(.25, .5, .3, 1) calc(var(--i) * 900ms + 350ms) infinite; }
+@keyframes wave { 0% { transform: scale(0.05); opacity: 0; } 7% { opacity: 0.8; } 100% { transform: scale(1); opacity: 0; } }
+/* Without motion the rings stand still, three of them */
+html:not(.motion) .zone.is-on .zone__wave { opacity: calc(0.6 - var(--i) * 0.18); transform: scale(calc(0.34 + var(--i) * 0.3)); }
+
+/* ---------------------------------------------------------------- hero
+   The picture is drawn on the page's own ground and the words never lie on the device, so it carries no scrim.
+   Wide screens: the device at the right, the words at the lower left. Tall screens: the picture, then the words. */
+.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: max(70vh, min(100svh - var(--rd-topbar-height), 900px)); padding: var(--rd-space-7) var(--rd-space-5); overflow: hidden; }
+.hero__media { position: absolute; inset: 0; container-type: size; }
+.hero__shot { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }
+.hero__body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--rd-space-5); max-width: min(var(--rd-measure), 42vw); }
+.hero__body .rd-lead { max-width: 30em; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: var(--rd-space-3); padding-top: var(--rd-space-2); }
+.hero__actions .rd-button { min-width: 150px; }
+.hero__state { position: absolute; right: var(--rd-space-5); bottom: var(--rd-space-5); }
+@media (max-aspect-ratio: 1/1) {
+  .hero { min-height: 0; padding-top: 0; justify-content: flex-start; gap: var(--rd-space-6); }
+  .hero__media { position: relative; inset: auto; margin: 0 calc(-1 * var(--rd-space-5)); aspect-ratio: 9 / 8; }
+  /* the picture is as tall as its box, and slid so the device stands in the middle */
+  .hero__shot { right: auto; left: calc(50cqw - var(--device-x, 0.7) * 100cqh * 16 / 9); width: calc(100cqh * 16 / 9); }
+  .hero__body { max-width: var(--rd-measure); order: 2; }
+  .hero__state { position: static; order: 1; margin-top: calc(-1 * var(--rd-space-4)); }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) { .hero { padding-bottom: var(--rd-space-8); } .hero__state { bottom: var(--rd-space-8); } }
+
+/* ---------------------------------------------------------------- feature band: words at the left, a picture at the right */
+.feature { display: grid; grid-template-columns: 2fr 3fr; gap: var(--rd-space-5); align-items: stretch; padding: var(--rd-space-7) var(--rd-space-5); border-top: var(--rd-hairline) solid var(--rd-line); }
+.feature__text { display: flex; flex-direction: column; justify-content: space-between; gap: var(--rd-space-6); min-width: 0; }
+.feature__text > div { display: flex; flex-direction: column; gap: var(--rd-space-5); }
+.feature__text p { max-width: 44ch; color: var(--rd-muted); font-size: 17px; line-height: 1.45; }
+.feature .rd-label { white-space: normal; max-width: 40ch; line-height: 1.7; }
+.feature > .shot { align-self: center; min-width: 0; }
+@media (min-width: 900px) {
+  .feature { padding-top: 72px; padding-bottom: 72px; gap: 48px; }
+  .feature .rd-display { font-size: clamp(40px, 3.7vw, 60px); letter-spacing: -0.03em; }
+}
+@media (max-width: 719px) { .feature { grid-template-columns: minmax(0, 1fr); } }
+
+/* Lists of rows */
+.rows { border-top: var(--rd-hairline) solid var(--rd-line); }
+.rows > li > .rd-index-row, .rows > li.rd-index-row { width: 100%; }
+.rd-index-row__detail { white-space: normal; }
+.rd .rd-index-row { font: inherit; }
+.rd-index-row__num { display: flex; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--rd-space-3); padding: var(--rd-space-5); }
+.actions .rd-button { min-width: 165px; }
+.band__note { padding: var(--rd-space-6) var(--rd-space-5) 0; color: var(--rd-muted); white-space: normal; line-height: 1.7; }
+.rd-band > .rd-section-label { margin-top: var(--rd-space-2); }
+.text-button { padding: 14px 0; margin: -14px 0; border: 0; background: none; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--rd-text); text-decoration: underline; text-decoration-color: var(--rd-faint); text-underline-offset: 4px; transition: text-decoration-color 160ms; }
+.text-button:hover { text-decoration-color: var(--rd-text); }
+
+/* A fact: a name and a sentence on one line, closed by a rule */
+.facts { border-top: var(--rd-hairline) solid var(--rd-line); }
+.fact { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 2fr); gap: var(--rd-space-2) var(--rd-space-5); align-items: baseline; padding: var(--rd-space-4) var(--rd-space-5); border-bottom: var(--rd-hairline) solid var(--rd-line); }
+.fact p { color: var(--rd-muted); max-width: 62ch; }
+.fact .rd-index-row__num { display: block; flex: none; overflow: visible; }
+.facts--plain .fact { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+@media (max-width: 719px) { .fact { grid-template-columns: 44px minmax(0, 1fr); } .fact p { grid-column: 2; } .facts--plain .fact { grid-template-columns: minmax(0, 1fr); } .facts--plain .fact p { grid-column: 1; } }
+
+/* Progress: a one-pixel line moving along its track */
+.rd-progress { position: relative; height: var(--rd-hairline); background: var(--rd-line); overflow: hidden; }
+.rd-progress::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 32%; background: var(--rd-text); animation: progress 1100ms linear infinite; }
+@keyframes progress { from { transform: translateX(-100%); } to { transform: translateX(313%); } }
+html:not(.motion) .rd-progress::after { animation: none; width: 100%; }
+
+/* ---------------------------------------------------------------- the demo: the device, the air between, and the phone
+   The phone is a stand-in for the app: site.js draws each view the device sends, with the system's own components.
+   Under them, the messages that crossed. */
+.link { display: flex; flex-direction: column; min-width: 0; align-self: start; width: 100%; }
+.link__stage { display: grid; grid-template-columns: minmax(0, 250px) minmax(40px, 1fr) minmax(0, 380px); align-items: center; justify-content: end; }
+.link__device { width: 100%; }
+.link__air { display: flex; flex-direction: column; align-items: center; gap: var(--rd-space-3); min-width: 0; }
+.link__air .rd-label { max-width: 100%; }
+.link__line { position: relative; display: block; width: 100%; height: var(--rd-hairline); background: var(--rd-line); }
+.link__line b { position: absolute; top: calc(var(--rd-dot) / -2); width: var(--rd-dot); height: var(--rd-dot); margin-left: calc(var(--rd-dot) / -2); border-radius: 50%; background: var(--rd-ok); opacity: 0; }
+.motion .link__line b.is-out { animation: hop-out 360ms linear; }
+.motion .link__line b.is-in { animation: hop-in 360ms linear; }
+@keyframes hop-out { from { left: 100%; opacity: 1; } to { left: 0; opacity: 1; } }
+@keyframes hop-in { from { left: 0; opacity: 1; } to { left: 100%; opacity: 1; } }
+.phone { display: flex; flex-direction: column; height: 580px; min-width: 0; border: var(--rd-hairline) solid var(--rd-line); background: var(--rd-bg); }
+.phone__bar { flex: none; padding: 0 var(--rd-space-4); }
+.phone__bar .rd-action { padding: 18px 0; }
+.phone__screen { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; outline: 0; transition: opacity 160ms linear; }
+.phone__screen[data-fading] { opacity: 0; }
+.phone__screen > * { flex: none; }
+.phone__head { padding: var(--rd-space-5) var(--rd-space-4) var(--rd-space-5); }
+.rd .phone .rd-display { font-size: 30px; letter-spacing: -0.9px; }
+.phone .rd-section-label { padding-left: var(--rd-space-4); padding-right: var(--rd-space-4); }
+.phone .rd-index-row { padding: 13px var(--rd-space-4); }
+.phone .rd-index-row__title { font-size: 18px; }
+.phone .rd-index-row:disabled { cursor: default; color: var(--rd-faint); }
+.phone .rd-index-row:disabled:hover { background: transparent; }
+.phone .rd-index-row:disabled .rd-index-row__num, .phone .rd-index-row:disabled .rd-index-row__arrow { color: var(--rd-faint); }
+.phone__rows + .rd-section-label { margin-top: var(--rd-space-5); }
+.phone__text { padding: var(--rd-space-4); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; border-top: var(--rd-hairline) solid var(--rd-line); }
+.phone__screen > .phone__grow { flex: 1 1 auto; }
+.phone__foot { display: flex; justify-content: space-between; gap: var(--rd-space-3); padding: var(--rd-space-3) var(--rd-space-4); border-top: var(--rd-hairline) solid var(--rd-line); color: var(--rd-muted); }
+.phone__buttons { display: flex; gap: var(--rd-space-3); padding: var(--rd-space-4); border-top: var(--rd-hairline) solid var(--rd-line); }
+.phone__buttons .rd-button { flex: 1 1 0; }
+.phone__say { padding: 0 var(--rd-space-4) var(--rd-space-5); font-size: 17px; color: var(--rd-muted); }
+.phone__screen > .phone__working { display: flex; flex-direction: column; gap: var(--rd-space-5); justify-content: center; flex: 1 1 auto; padding: var(--rd-space-4); }
+.phone__screen > .phone__message { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--rd-space-4); flex: 1 1 auto; width: 100%; padding: var(--rd-space-4); border: 0; background: transparent; text-align: left; cursor: pointer; }
+.phone__message > .rd-mono { font-family: var(--font-mono); font-size: 14px; }
+.phone__message > .rd-label { color: var(--rd-muted); }
+.wire__label { margin-top: var(--rd-space-6); padding-left: 0; padding-right: 0; }
+.wire li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: var(--rd-space-4); align-items: baseline; padding: 10px 0; border-bottom: var(--rd-hairline) solid var(--rd-line); }
+.wire code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--rd-text); }
+.motion .wire li.is-new { animation: arrive 320ms var(--ease); }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+.link__note { padding-top: var(--rd-space-4); white-space: normal; }
+@media (max-width: 1099px) { .link__stage { grid-template-columns: minmax(0, 1fr); } .link__device, .link__air { display: none; } .phone { width: 100%; max-width: 420px; } }
+@media (max-width: 559px) { .wire li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/* ---------------------------------------------------------------- the bands: the face from above, and the rows that pick a band */
+.bands__rows .rd-index-row { padding-left: 0; padding-right: 0; transition: background-color 160ms, padding 160ms var(--ease); }
+.bands__rows .rd-index-row.is-on { background: var(--rd-surface); padding-left: var(--rd-space-3); }
+.bands__rows .rd-index-row.is-on .rd-index-row__num { color: var(--rd-text); }
+.bands__shot { width: min(100%, (100svh - var(--rd-topbar-height) - 168px) * 0.75); justify-self: center; }
+/* the rings run past the picture, not past the band */
+.bands { overflow: clip; }
+
+/* ---------------------------------------------------------------- the scale: a plate and the rows it explains */
+.scale { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--rd-space-6) var(--rd-space-5); padding: var(--rd-space-6) var(--rd-space-5) 0; align-items: start; }
+.scale__plate { max-width: 520px; width: 100%; }
+.scale__plate svg { display: block; width: 100%; height: auto; }
+.scale__rows .fact { grid-template-columns: 44px minmax(0, 2fr) minmax(0, 3fr); padding-left: 0; padding-right: 0; transition: background-color 160ms, padding 160ms var(--ease); }
+.scale__rows .fact.is-on { background: var(--rd-surface); padding-left: var(--rd-space-3); }
+/* The name line of a two-line callout */
+.rd-draw .is-name { fill: var(--rd-text); }
+.rd-draw [data-part] :is(path, circle, text) { transition: stroke 160ms, fill 160ms; }
+.rd-draw [data-part].is-on .is-2 { stroke: var(--rd-text); }
+.rd-draw [data-part].is-on text { fill: var(--rd-text); }
+.rd-draw.has-on [data-part]:not(.is-on) :is(path, circle) { stroke: var(--rd-muted); }
+.rd-draw.has-on [data-part]:not(.is-on) .is-name { fill: var(--rd-muted); }
+@media (max-width: 899px) { .scale { grid-template-columns: minmax(0, 1fr); } .scale__rows .fact { grid-template-columns: 44px minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- Wingman: an order, step by step, and its three rules */
+.order .fact { grid-template-columns: 88px minmax(0, 2fr) minmax(0, 3fr); }
+.order .fact p { font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+.order .fact--head h3 { grid-column: 2 / -1; }
+.order .rd-status { vertical-align: baseline; }
+.wingman__rules { margin-top: var(--rd-space-7); }
+.wingman__rules .rd-caps__num { overflow: visible; }
+@media (max-width: 719px) { .order .fact { grid-template-columns: 72px minmax(0, 1fr); } .order .fact p { grid-column: 2; } }
+
+/* ---------------------------------------------------------------- taken apart
+   Five pictures of five layers, all in one frame and seen without perspective, so taking the device apart only
+   slides each layer along one line. Every layer (and its name) has its own --t: 0 is home, 1 is fully apart.
+   --ox and --oy are what the pointer and the float add. site.js runs them; without it the device shows apart. */
+.apart { align-items: center; overflow-x: clip; }
+.apart__stage { position: relative; width: min(100%, (100svh - var(--rd-topbar-height) - 96px) * var(--ratio, 0.9)); aspect-ratio: var(--ratio, 0.9); justify-self: center; container-type: inline-size; --t: 1; --mix: 1; }
+.motion .apart__stage { --t: 0; --mix: 0; cursor: pointer; }
+.apart__layer { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--w) * 1%); height: auto; max-width: none; -webkit-user-select: none; user-select: none;
+  transform: translate3d(calc((var(--t) * var(--dx) + var(--ox, 0)) * 1cqw), calc((var(--t) * var(--dy) + var(--oy, 0)) * 1cqw), 0); will-change: transform; transition: filter 220ms linear; }
+/* Whole and at rest, the device is one true picture. The layers come up over it first, then it goes, so the
+   device is never seen through. */
+.apart__whole { opacity: calc(2 - var(--mix) * 2); transform: none; }
+.apart__layer:not(.apart__whole) { opacity: calc(var(--mix) * 2); }
+/* One layer picked: the others step back */
+.apart__layer.is-dim { filter: brightness(0.38); }
+.apart__call { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); display: flex; align-items: center; gap: var(--rd-space-2); white-space: nowrap; color: var(--rd-muted); pointer-events: none;
+  transform: translate3d(calc((var(--t) * var(--dx) + var(--ox, 0)) * 1cqw), calc((var(--t) * var(--dy) + var(--oy, 0)) * 1cqw - 50%), 0); opacity: calc((var(--t) - 0.6) * 4); font: 500 11px/1.3 var(--font-mono); letter-spacing: 1.6px; text-transform: uppercase; transition: color 160ms; }
+.apart__call::before { content: ""; width: clamp(16px, 5cqw, 44px); height: var(--rd-hairline); background: currentColor; transform: scaleX(clamp(0, (var(--t) - 0.5) * 2, 1)); transform-origin: left center; }
+.apart__call b { font-weight: 500; color: var(--rd-text); }
+.apart__call.is-on { color: var(--rd-text); }
+.apart__call.is-dim { opacity: calc((var(--t) - 0.6) * 1.6); }
+.apart__hint { display: flex; gap: var(--rd-space-5); align-items: baseline; }
+.parts { display: flex; flex-direction: column; border-top: var(--rd-hairline) solid var(--rd-line); max-width: 520px; }
+.parts li { display: flex; border-bottom: var(--rd-hairline) solid var(--rd-line); color: var(--rd-muted); }
+.parts li:not(:has(.part)), .part { align-items: baseline; padding: 10px 0; }
+.part { display: flex; width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; transition: background-color 160ms, color 160ms, padding 160ms var(--ease); }
+.part:hover, .part.is-on { background: var(--rd-surface); color: var(--rd-text); padding-left: var(--rd-space-3); }
+.parts .rd-index-row__num { display: block; }
+.parts b { font-weight: 400; color: var(--rd-text); margin-right: var(--rd-space-2); font-size: 17px; letter-spacing: -0.2px; }
+@media (max-width: 719px) { .apart__stage { width: min(100%, 440px); } }
+
+/* ---------------------------------------------------------------- paper band: the facts and the copper */
+.band--paper { padding-bottom: 0; }
+.hw { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+.rd-spec > div { grid-template-columns: minmax(96px, 200px) 1fr; padding: var(--rd-space-4) var(--rd-space-5); }
+.rd-spec dd { max-width: 72ch; }
+.hw__spec > div:last-child { border-bottom: 0; }
+.hw__plate { margin: var(--rd-space-6) var(--rd-space-5) var(--rd-space-7); justify-self: end; width: min(100% - 2 * var(--rd-space-5), 500px); }
+.hw__plate svg, .hw__plate img { display: block; width: 100%; height: auto; }
+@media (max-width: 899px) { .hw { grid-template-columns: minmax(0, 1fr); } .hw__plate { justify-self: start; order: -1; margin-bottom: var(--rd-space-5); } .hw__spec { border-top: var(--rd-hairline) solid var(--rd-line); } }
+@media (max-width: 559px) { .rd-spec > div { grid-template-columns: 1fr !important; gap: var(--rd-space-1); } }
+
+/* ---------------------------------------------------------------- footer */
+.rd-footer { margin-top: 0; }
+.rd-footer__legal { white-space: normal; line-height: 1.7; max-width: 96ch; }
+.footer__lead { display: flex; flex-direction: column; gap: var(--rd-space-3); align-items: flex-start; }
+.footer__lead p { color: var(--rd-muted); max-width: 32ch; }
+.rd-byline { transition: color 160ms; }
+.rd-byline:hover { color: var(--rd-text); }
+
+/* ---------------------------------------------------------------- small pages */
+.page { padding: 72px var(--rd-space-5) 96px; max-width: calc(var(--rd-measure) + 2 * var(--rd-space-5)); display: flex; flex-direction: column; align-items: flex-start; gap: var(--rd-space-5); min-height: calc(100svh - var(--rd-topbar-height) - 220px); }
+.page p { color: var(--rd-muted); font-size: 17px; }
+
+/* ---------------------------------------------------------------- the USB installer (install/), as on Tap Deck's site:
+   the choice as rows with a square mark, one status block, a hairline that fills */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.page--top { min-height: 0; padding-bottom: 56px; }
+.installer > * + * { margin-top: 56px; }
+.installer + .rd-band { margin-top: 56px; }
+.choices { margin: 0; padding: 0; border: 0; min-width: 0; }
+.choices legend { float: left; width: 100%; }
+.choices legend + * { clear: both; }
+.choice { gap: var(--rd-space-4); }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.choice__mark { flex: 0 0 auto; width: 14px; height: 14px; border: var(--rd-hairline) solid var(--rd-muted); }
+.choice input:checked + .choice__mark { border-color: var(--rd-text); background: var(--rd-text); box-shadow: inset 0 0 0 3px var(--rd-bg); }
+.choice:has(input:focus-visible) { outline: var(--rd-hairline) solid var(--rd-text); outline-offset: -1px; }
+.choice:has(input:disabled) { cursor: default; background: transparent; color: var(--rd-faint); }
+.flash__body { display: flex; flex-direction: column; gap: var(--rd-space-5); padding: var(--rd-space-6) var(--rd-space-5) var(--rd-space-5); }
+.flash__text { display: flex; flex-direction: column; gap: var(--rd-space-3); max-width: var(--rd-measure); min-height: 96px; }
+.flash__detail { color: var(--rd-muted); font-size: 17px; }
+.flash__detail > span { display: block; }
+.rd ol.flash__steps { margin: var(--rd-space-3) 0 0; padding: 0 0 0 1.3em; list-style: decimal; color: var(--rd-text); }
+.flash__steps li + li { margin-top: var(--rd-space-1); }
+.flash__meter { display: flex; align-items: center; gap: var(--rd-space-4); min-height: 15px; }
+.flash__bar { position: relative; flex: 1 1 auto; height: var(--rd-hairline); background: var(--rd-line); overflow: hidden; --p: 0%; }
+.flash__bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--rd-text); transition: width 240ms linear; }
+[data-state="busy"] .flash__bar::after { width: 32%; animation: progress 1600ms linear infinite; transition: none; }
+[data-state="done"] .flash__bar::after { background: var(--rd-ok); }
+[data-state="error"] .flash__bar::after { background: var(--rd-alert); }
+[data-state="error"] #flash-title { color: var(--rd-alert); }
+.flash__pct { flex: none; min-width: 5ch; text-align: right; }
+.flash__pct:empty, .flash__more:empty { display: none; }
+.flash__actions, .flash__more { display: flex; flex-wrap: wrap; gap: var(--rd-space-3); }
+.flash__actions .rd-button { min-width: 165px; }
+:is([data-state="unsupported"], [data-state="none"]) :is(.flash__meter, .flash__actions) { display: none; }
+.flash__log { border-top: var(--rd-hairline) solid var(--rd-line); }
+.flash__log summary { display: block; padding: 18px var(--rd-space-5); cursor: pointer; list-style: none; }
+.flash__log summary::-webkit-details-marker { display: none; }
+.flash__log summary::after { content: "+"; margin-left: var(--rd-space-2); color: var(--rd-muted); }
+.flash__log[open] summary::after { content: "\2212"; }
+.flash__log pre { margin: 0; padding: var(--rd-space-4) var(--rd-space-5); max-height: 320px; overflow: auto; border-top: var(--rd-hairline) solid var(--rd-line); color: var(--rd-muted); font-family: var(--font-mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flash__log > button { padding: 18px var(--rd-space-5); }
+
+/* ==========================================================================
+   Motion on scroll, as on rissodesign.com. Quiet by rule: text rises 14px and fades in, a band's rule draws
+   from the left, drawings plot themselves, and a hairline along the nav follows how far the page has been read.
+   All of it sits under html.motion, which the page sets only where motion can run and is welcome.
+   Without script, or with reduced motion, the page is complete and still.
+   ========================================================================== */
+.motion { scroll-behavior: smooth; }
+.motion [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity 640ms var(--ease), transform 640ms var(--ease); }
+.motion [data-reveal="fade"] { transform: none; }
+.motion [data-reveal].is-in { opacity: 1; transform: none; }
+.motion .rd-band, .motion .feature, .motion .rows, .motion .facts { position: relative; border-top-color: transparent; }
+.motion .rd-band::before, .motion .feature::before, .motion .rows::before, .motion .facts::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: var(--rd-hairline); background: var(--rd-line); transform: scaleX(0); transform-origin: left center; transition: transform 1100ms var(--ease); }
+.motion .rd-band.is-in::before, .motion .feature.is-in::before, .motion .rows.is-in::before, .motion .facts.is-in::before { transform: scaleX(1); }
+/* A drawing plots itself: every stroke starts at once and runs at one speed, then labels and filled marks fade in */
+.motion [data-draw] .rd-draw :is(path, rect, circle, polygon):not(.is-dash, .is-lit, .is-ok) { stroke-dasharray: 2400; transition: stroke-dashoffset 1900ms cubic-bezier(.45, 0, .55, 1) var(--d, 0ms), stroke 160ms, fill 160ms; }
+.motion [data-draw]:not(.is-in) .rd-draw :is(path, rect, circle, polygon):not(.is-dash, .is-lit, .is-ok) { stroke-dashoffset: 2400; }
+.motion [data-draw] .rd-draw :is(text, .is-dash, .is-lit, .is-ok), .motion [data-draw] .rd-plate__cap { transition: opacity 500ms linear calc(var(--d, 0ms) + 900ms), fill 160ms; }
+.motion [data-draw]:not(.is-in) .rd-draw :is(text, .is-dash, .is-lit, .is-ok), .motion [data-draw]:not(.is-in) .rd-plate__cap { opacity: 0; }
+.lyr--2 { --d: 250ms; } .lyr--3 { --d: 500ms; } .lyr--4 { --d: 800ms; }
+/* An order is worked through step by step: its rows arrive a beat apart, not together */
+.motion .order [data-reveal] { transition-duration: 520ms; }
+/* The picture of a band comes up with it */
+.motion .feature > .shot, .motion .feature > .link, .motion .apart__stage { opacity: 0; transition: opacity 900ms var(--ease); }
+.motion .feature.is-in > .shot, .motion .feature.is-in > .link, .motion .feature.is-in > .apart__stage { opacity: 1; }
+/* The hero's picture leaves a little slower than the page, and its words let go first */
+.motion .hero__shot { transform: translate3d(0, calc(var(--away, 0) * 7%), 0); }
+.motion .hero__body, .motion .hero__state { opacity: calc(1 - var(--away, 0) * 1.5); }
+/* Reading progress along the nav rule */
+.motion .site-nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--rd-hairline); background: var(--rd-text); transform: scaleX(var(--progress, 0)); transform-origin: left center; }
+@media print { .motion [data-reveal], .motion [data-draw] .rd-draw *, .motion [data-draw] .rd-plate__cap, .motion .feature > .shot, .motion .feature > .link, .motion .apart__stage { opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } }
+@media (prefers-reduced-motion: reduce) { .rd *, .rd *::before, .rd *::after { animation: none !important; transition: none !important; } }

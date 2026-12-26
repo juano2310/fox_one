@@ -1,0 +1,78 @@
+# Builds the web site in site/ and publishes it, with the latest release for the installer at /install/.
+#
+# Runs when a change to the site reaches main, after a release (a release made by a workflow does not
+# start others, so this waits for it by name), or by hand.
+#
+# Once, in the repository's Settings > Pages: set Source to "GitHub Actions".
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '!site/tools/**'
+      - '!site/README.md'
+      - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Get the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          if tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null); then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir release --pattern '*.bin' --pattern manifest.json
+          else
+            echo "::notice::No release yet, so the installer has nothing to install."
+          fi
+
+      # build.py joins the stylesheet, fills in the site's address and stops if a page points at a missing file
+      - name: Build
+        run: python site/build.py --out _site --url "${{ steps.pages.outputs.base_url }}/" --release release
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # to deploy to Pages
+      id-token: write   # to verify the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

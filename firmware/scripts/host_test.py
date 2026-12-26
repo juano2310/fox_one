@@ -184,9 +184,12 @@ def start(link: Link, app: str):
 
 
 def expect_closed(link: Link, app: str):
-    # The app takes its view down first, then the loader reports it closed.
-    link.wait_view(None)
+    # The app takes its view down first, then the loader reports it closed. An app closed before it
+    # drew anything had no view to take down, and "no view" is not sent twice in a row.
     state = link.wait_event("app.state", lambda e: e["app"] == app and e["running"] is False)
+    views = [event for event in link.events if event.get("evt") == "gui.view"]
+    check(not views or views[-1]["view"] is None, f"{app} took its view down")
+    link.events = [event for event in link.events if event.get("evt") != "gui.view"]
     check(state is not None, f"{app} reported closed")
 
 

@@ -1,0 +1,149 @@
+# Publishes a release: Actions > Release > Run workflow. Leave the version empty for the next one after
+# the last release (0.1.0 if there is none), or give one, such as 0.2.0.
+#
+# It runs everything in ci.yml first and stops if anything fails. A release holds:
+#
+#   fox-one-<part>.bin, manifest.json   the firmware in parts, which the web installer writes
+#   fox-one-full.bin                    all of it, to write at address 0 with esptool
+#   fox-one-radio.bin                   the second radio (ESP32-H2)
+#   fox-one.apk                         the Android app, if the signing secrets are set
+#   SHA256SUMS.txt
+#
+# Pages runs after it, so the installer on the site always has the latest release.
+#
+# Secrets for the Android app (README.md, "Releases"): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD.
+# An app signed with another key cannot be updated in place, so without them no .apk is published.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 0.2.0 (empty = the next one)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0      # with the tags
+
+      - id: version
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          if [ -n "$ASKED" ]; then
+            version="${ASKED#v}"
+          elif [ -z "$last" ]; then
+            version=0.1.0
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            version="$major.$minor.$((patch + 1))"
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$version' is not a version like 1.2.3"; exit 1; }
+          [ -z "$(git tag --list "v$version")" ] || { echo "::error::v$version has already been released"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version" >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Checks
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  android:
+    name: Android app
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - if: env.KEYSTORE == ''
+        run: echo "::warning::No signing key in the repository's secrets, so this release has no Android app."
+
+      - if: env.KEYSTORE != ''
+        uses: actions/checkout@v7
+
+      - if: env.KEYSTORE != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - if: env.KEYSTORE != ''
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - if: env.KEYSTORE != ''
+        name: Build
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          FOX_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export FOX_KEYSTORE="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$FOX_KEYSTORE"
+          # Android only installs a build over one with a lower number
+          flutter build apk --release --target-platform android-arm64 --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
+          rm "$FOX_KEYSTORE"
+          mkdir dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/fox-one.apk
+
+      - if: env.KEYSTORE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [version, checks, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write         # to make the tag and the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: android
+          merge-multiple: true
+          path: dist
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          INSTALLER: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/install/
+        run: |
+          (cd dist && sha256sum -- $(ls | grep -v SHA256SUMS.txt) > SHA256SUMS.txt)
+          {
+            echo "**Firmware:** open $INSTALLER in Chrome or Edge, with Fox One on USB."
+            echo
+            echo "**Second radio (ESP32-H2):** \`fox-one-radio.bin\`, written through the bridge as firmware/README.md says."
+            [ ! -f dist/fox-one.apk ] || { echo; echo "**Android app:** \`fox-one.apk\`."; }
+          } > notes.md
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Fox One $VERSION" --notes-file notes.md --generate-notes
