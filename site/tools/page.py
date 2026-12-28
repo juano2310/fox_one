@@ -116,10 +116,7 @@ def fill(doc, name, inner):
 if __name__ == '__main__':
     path = os.path.join(SITE, 'index.html')
     doc = open(path, encoding='utf-8').read()
-    doc = fill(doc, 'hero-layers', layers('hero', on='nfc'))      # the band that stands on the face before the script starts, or without it
-    doc = fill(doc, 'top-layers', layers('top', on='nfc'))
     doc = fill(doc, 'link-layers', layers('top'))
-    doc = fill(doc, 'bands', bands())
     if 'apart' in SHOTS:
         doc = fill(doc, 'apart', apart())
     open(path, 'w', encoding='utf-8', newline='\n').write(doc)
