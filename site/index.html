@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fox One. Five bands, no screen.</title>
-<meta name="claude:search" content="The website of Fox One, a pocket radio tool by Risso Design that uses a phone as its screen. A dark single page: a rendered picture of the device with each radio band drawn over its face, a working demo of the link between the device and the phone app, the five bands on a frequency scale, the apps of the firmware, the device coming apart in five layers, a specification table and links to the source. Product page, open hardware, landing page.">
-<meta name="description" content="Fox One is a pocket tool for Sub-GHz, NFC, 125 kHz RFID, infrared and 2.4 GHz. It holds to the back of a phone, and the phone is its display and its keypad.">
+<title>Fox One. Snap on. Tune in.</title>
+<meta name="claude:search" content="The website of Fox One, a pocket radio multi-tool by Risso Design that snaps to the back of a phone and uses it as its screen. A dark cinematic product page: a film that plays as you scroll, a slider that compares a small display with a phone, a scene for each of five radio bands, a working demo of the app, a comparison with Flipper Zero, the device in five layers, and specifications. Landing page, open hardware.">
+<meta name="description" content="Fox One is a pocket multi-tool for radio that snaps to the back of your phone: Sub-GHz, NFC, RFID, infrared and 2.4 GHz, on the best screen you own.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0a09">
 <link rel="canonical" href="{{SITE_URL}}">
@@ -13,16 +13,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fox One">
-<meta property="og:title" content="Fox One. Five bands, no screen.">
-<meta property="og:description" content="A pocket radio tool that uses your phone as its screen.">
+<meta property="og:title" content="Fox One. Snap on. Tune in.">
+<meta property="og:description" content="A pocket multi-tool for radio that snaps to the back of your phone, and uses it as its screen.">
 <meta property="og:url" content="{{SITE_URL}}">
 <meta property="og:image" content="{{SITE_URL}}img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A flat black device the width of a phone. A white wolf's head and a table of five radio bands are printed on its face, and a green light is on.">
+<meta property="og:image:alt" content="A flat black device with a white wolf on its face, held to the back of a pale phone.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/ArchivoExpanded-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/film/840/000.webp" as="image" media="(max-width: 899px)">
+<link rel="preload" href="img/film/1680/000.webp" as="image" media="(min-width: 900px)">
 <link rel="stylesheet" href="site.css">
 <script>
 // Motion is opt-in. The class is set before first paint, only where it can run and is welcome.
@@ -30,6 +32,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 </script>
 <script src="site.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Fox One","description":"A pocket radio tool that uses your phone as its screen.","publisher":{"@type":"Organization","name":"Risso Design","url":"https://rissodesign.com/"}}</script>
+<noscript><style>.wipe, .small { display: none }</style></noscript>
 </head>
 <body class="rd" id="top">
 <a class="skip rd-button rd-button--filled" href="#main">Skip to the content</a>
@@ -37,91 +40,110 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 <nav class="rd-sitenav site-nav" aria-label="Site">
   <a class="rd-lockup" href="#top" aria-label="Fox One, top of page"><img class="lockup__mark" src="img/mark.webp" width="28" height="28" alt=""><span class="rd-lockup__name">Fox One</span></a>
   <ul class="rd-sitenav__links">
-    <li><a href="#demo">Demo</a></li>
+    <li><a href="#screen">Screen</a></li>
     <li><a href="#bands">Bands</a></li>
-    <li><a href="#wingman">Wingman</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#compare">Compare</a></li>
+    <li><a href="#new">New</a></li>
     <li><a href="#hardware">Hardware</a></li>
-    <li><a href="#status">Status</a></li>
   </ul>
   <a class="rd-action rd-sitenav__end" href="https://github.com/juano2310/fox_one">Source</a>
 </nav>
 
 <main id="main">
-<header class="hero" aria-labelledby="hero-title">
-  <div class="hero__media">
-    <div class="shot hero__shot" id="hero-shot" style="--device-x:0.67">
-      <picture>
-        <source type="image/avif" srcset="img/hero-960.avif 960w, img/hero-1440.avif 1440w, img/hero-1920.avif 1920w" sizes="(max-aspect-ratio: 1/1) 160vw, 100vw">
-        <source type="image/webp" srcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero-1920.webp 1920w" sizes="(max-aspect-ratio: 1/1) 160vw, 100vw">
-        <img src="img/hero-1440.webp" width="1920" height="1080" alt="Fox One: a flat black case the width of a phone, lying face up. A white wolf's head is printed on the face over the outline of the board inside, with a table of five radio bands under it and the name along the bottom edge. Two top corners are cut away around a short nose." fetchpriority="high" decoding="async">
-      </picture>
-      <!-- gen:hero-layers -->
-      <span class="leds" aria-hidden="true">
-      <i class="led" data-led="status" style="--x:61.354;--y:39.63;--w:2.5;--h:4.352;--m:url(img/hero-status.webp)"></i>
-      <i class="led" data-led="charge" style="--x:64.531;--y:46.759;--w:2.604;--h:4.444;--m:url(img/hero-charge.webp)"></i>
-      </span>
-      <svg class="zones" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
-      <g class="zone" data-band="subghz">
-      <path class="zone__wave" style="--i:0;transform-origin:1228.9px 699.1px" d="M1460.6 598L1441.2 582.4L1419.2 568.2L1395.2 555.8L1369.2 545.1L1341.7 536.4L1313 529.7L1283.3 525L1253 522.4L1222.4 521.9L1192 523.6L1161.9 527.4L1132.5 533.3L1104.2 541.2L1077.3 551.1L1052.1 562.8L1028.9 576.2L1008 591.2L989.6 607.7L974 625.5L961.4 644.3L952.1 664.1L946.1 684.4L943.6 705.1L944.7 726L949.4 746.8L957.8 767.1L969.7 786.8L985 805.5L1003.7 823L1025.5 839.1L1050 853.4L1077.1 865.8L1106.3 876.1L1137.2 884.1L1169.5 889.6L1202.6 892.7L1236 893.3L1269.4 891.3L1302.2 886.7L1333.9 879.7L1364.1 870.4L1392.5 858.9L1418.5 845.3L1441.9 830L1462.3 813.1L1479.6 794.8L1493.5 775.5L1503.9 755.4L1510.7 734.8L1513.8 713.9L1513.4 693.1L1509.4 672.6L1502 652.6L1491.3 633.3L1477.4 615.1Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1228.9px 699.1px" d="M1460.6 598L1441.2 582.4L1419.2 568.2L1395.2 555.8L1369.2 545.1L1341.7 536.4L1313 529.7L1283.3 525L1253 522.4L1222.4 521.9L1192 523.6L1161.9 527.4L1132.5 533.3L1104.2 541.2L1077.3 551.1L1052.1 562.8L1028.9 576.2L1008 591.2L989.6 607.7L974 625.5L961.4 644.3L952.1 664.1L946.1 684.4L943.6 705.1L944.7 726L949.4 746.8L957.8 767.1L969.7 786.8L985 805.5L1003.7 823L1025.5 839.1L1050 853.4L1077.1 865.8L1106.3 876.1L1137.2 884.1L1169.5 889.6L1202.6 892.7L1236 893.3L1269.4 891.3L1302.2 886.7L1333.9 879.7L1364.1 870.4L1392.5 858.9L1418.5 845.3L1441.9 830L1462.3 813.1L1479.6 794.8L1493.5 775.5L1503.9 755.4L1510.7 734.8L1513.8 713.9L1513.4 693.1L1509.4 672.6L1502 652.6L1491.3 633.3L1477.4 615.1Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1228.9px 699.1px" d="M1460.6 598L1441.2 582.4L1419.2 568.2L1395.2 555.8L1369.2 545.1L1341.7 536.4L1313 529.7L1283.3 525L1253 522.4L1222.4 521.9L1192 523.6L1161.9 527.4L1132.5 533.3L1104.2 541.2L1077.3 551.1L1052.1 562.8L1028.9 576.2L1008 591.2L989.6 607.7L974 625.5L961.4 644.3L952.1 664.1L946.1 684.4L943.6 705.1L944.7 726L949.4 746.8L957.8 767.1L969.7 786.8L985 805.5L1003.7 823L1025.5 839.1L1050 853.4L1077.1 865.8L1106.3 876.1L1137.2 884.1L1169.5 889.6L1202.6 892.7L1236 893.3L1269.4 891.3L1302.2 886.7L1333.9 879.7L1364.1 870.4L1392.5 858.9L1418.5 845.3L1441.9 830L1462.3 813.1L1479.6 794.8L1493.5 775.5L1503.9 755.4L1510.7 734.8L1513.8 713.9L1513.4 693.1L1509.4 672.6L1502 652.6L1491.3 633.3L1477.4 615.1Z"/>
-      <path class="zone__wave" style="--i:0;transform-origin:1705.2px 492.1px" d="M1914.1 400.9L1893.8 386.8L1871.5 374L1847.2 362.8L1821.4 353.1L1794.3 345.2L1766.2 339.1L1737.4 334.9L1708.3 332.6L1679.2 332.2L1650.4 333.7L1622.3 337.1L1595 342.4L1569 349.6L1544.6 358.5L1521.9 369.1L1501.4 381.2L1483.2 394.8L1467.6 409.7L1454.9 425.7L1445.1 442.7L1438.5 460.5L1435.1 478.8L1435.1 497.5L1438.6 516.3L1445.5 534.9L1455.7 553.2L1469.2 570.9L1486 587.7L1505.6 603.4L1528.1 617.8L1553 630.7L1580 641.8L1608.8 651L1639 658.2L1670.1 663.2L1701.8 666L1733.5 666.4L1764.9 664.6L1795.4 660.6L1824.7 654.3L1852.3 645.9L1877.9 635.6L1901 623.5L1921.5 609.7L1939 594.5L1953.4 578.1L1964.5 560.8L1972.2 542.7L1976.4 524.2L1977.2 505.4L1974.5 486.7L1968.5 468.2L1959.3 450.1L1947 432.8L1931.9 416.3Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1705.2px 492.1px" d="M1914.1 400.9L1893.8 386.8L1871.5 374L1847.2 362.8L1821.4 353.1L1794.3 345.2L1766.2 339.1L1737.4 334.9L1708.3 332.6L1679.2 332.2L1650.4 333.7L1622.3 337.1L1595 342.4L1569 349.6L1544.6 358.5L1521.9 369.1L1501.4 381.2L1483.2 394.8L1467.6 409.7L1454.9 425.7L1445.1 442.7L1438.5 460.5L1435.1 478.8L1435.1 497.5L1438.6 516.3L1445.5 534.9L1455.7 553.2L1469.2 570.9L1486 587.7L1505.6 603.4L1528.1 617.8L1553 630.7L1580 641.8L1608.8 651L1639 658.2L1670.1 663.2L1701.8 666L1733.5 666.4L1764.9 664.6L1795.4 660.6L1824.7 654.3L1852.3 645.9L1877.9 635.6L1901 623.5L1921.5 609.7L1939 594.5L1953.4 578.1L1964.5 560.8L1972.2 542.7L1976.4 524.2L1977.2 505.4L1974.5 486.7L1968.5 468.2L1959.3 450.1L1947 432.8L1931.9 416.3Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1705.2px 492.1px" d="M1914.1 400.9L1893.8 386.8L1871.5 374L1847.2 362.8L1821.4 353.1L1794.3 345.2L1766.2 339.1L1737.4 334.9L1708.3 332.6L1679.2 332.2L1650.4 333.7L1622.3 337.1L1595 342.4L1569 349.6L1544.6 358.5L1521.9 369.1L1501.4 381.2L1483.2 394.8L1467.6 409.7L1454.9 425.7L1445.1 442.7L1438.5 460.5L1435.1 478.8L1435.1 497.5L1438.6 516.3L1445.5 534.9L1455.7 553.2L1469.2 570.9L1486 587.7L1505.6 603.4L1528.1 617.8L1553 630.7L1580 641.8L1608.8 651L1639 658.2L1670.1 663.2L1701.8 666L1733.5 666.4L1764.9 664.6L1795.4 660.6L1824.7 654.3L1852.3 645.9L1877.9 635.6L1901 623.5L1921.5 609.7L1939 594.5L1953.4 578.1L1964.5 560.8L1972.2 542.7L1976.4 524.2L1977.2 505.4L1974.5 486.7L1968.5 468.2L1959.3 450.1L1947 432.8L1931.9 416.3Z"/>
-      <path class="zone__mark" d="M1260.4 760.6L1303.5 741.5L1198.3 639.5L1155.8 657.6Z"/>
-      <path class="zone__mark" d="M1725.4 534.4L1765.5 516.7L1686 451L1646.2 468.2Z"/>
-      </g>
-      <g class="zone is-on" data-band="nfc">
-      <path class="zone__wave" style="--i:0;transform-origin:1180.7px 329.6px" d="M1434.1 229.6L1413.1 214.2L1389.3 200.2L1363.3 188L1335.2 177.5L1305.4 168.9L1274.2 162.3L1242 157.7L1209.1 155.1L1175.9 154.7L1142.8 156.3L1110.1 160.1L1078.1 165.8L1047.3 173.6L1017.9 183.3L990.3 194.8L964.8 208.1L941.7 222.9L921.4 239.2L904.1 256.7L890.1 275.3L879.5 294.8L872.5 315L869.4 335.5L870.2 356.2L874.9 376.8L883.7 397L896.3 416.6L912.7 435.2L932.8 452.7L956.3 468.7L982.9 483L1012.3 495.3L1044.1 505.6L1077.9 513.6L1113.1 519.2L1149.3 522.3L1186 522.8L1222.5 520.8L1258.5 516.3L1293.3 509.3L1326.5 499.9L1357.6 488.4L1386.2 474.9L1411.9 459.6L1434.4 442.8L1453.4 424.6L1468.7 405.4L1480.2 385.4L1487.7 365L1491.3 344.3L1491 323.6L1486.8 303.3L1478.8 283.5L1467.2 264.5L1452.3 246.5Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1180.7px 329.6px" d="M1434.1 229.6L1413.1 214.2L1389.3 200.2L1363.3 188L1335.2 177.5L1305.4 168.9L1274.2 162.3L1242 157.7L1209.1 155.1L1175.9 154.7L1142.8 156.3L1110.1 160.1L1078.1 165.8L1047.3 173.6L1017.9 183.3L990.3 194.8L964.8 208.1L941.7 222.9L921.4 239.2L904.1 256.7L890.1 275.3L879.5 294.8L872.5 315L869.4 335.5L870.2 356.2L874.9 376.8L883.7 397L896.3 416.6L912.7 435.2L932.8 452.7L956.3 468.7L982.9 483L1012.3 495.3L1044.1 505.6L1077.9 513.6L1113.1 519.2L1149.3 522.3L1186 522.8L1222.5 520.8L1258.5 516.3L1293.3 509.3L1326.5 499.9L1357.6 488.4L1386.2 474.9L1411.9 459.6L1434.4 442.8L1453.4 424.6L1468.7 405.4L1480.2 385.4L1487.7 365L1491.3 344.3L1491 323.6L1486.8 303.3L1478.8 283.5L1467.2 264.5L1452.3 246.5Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1180.7px 329.6px" d="M1434.1 229.6L1413.1 214.2L1389.3 200.2L1363.3 188L1335.2 177.5L1305.4 168.9L1274.2 162.3L1242 157.7L1209.1 155.1L1175.9 154.7L1142.8 156.3L1110.1 160.1L1078.1 165.8L1047.3 173.6L1017.9 183.3L990.3 194.8L964.8 208.1L941.7 222.9L921.4 239.2L904.1 256.7L890.1 275.3L879.5 294.8L872.5 315L869.4 335.5L870.2 356.2L874.9 376.8L883.7 397L896.3 416.6L912.7 435.2L932.8 452.7L956.3 468.7L982.9 483L1012.3 495.3L1044.1 505.6L1077.9 513.6L1113.1 519.2L1149.3 522.3L1186 522.8L1222.5 520.8L1258.5 516.3L1293.3 509.3L1326.5 499.9L1357.6 488.4L1386.2 474.9L1411.9 459.6L1434.4 442.8L1453.4 424.6L1468.7 405.4L1480.2 385.4L1487.7 365L1491.3 344.3L1491 323.6L1486.8 303.3L1478.8 283.5L1467.2 264.5L1452.3 246.5Z"/>
-      <path class="zone__mark" d="M1005.2 452.2L1427.4 283.4L1345.2 214.6L927.6 377Z"/>
-      </g>
-      <g class="zone" data-band="rfid">
-      <path class="zone__wave" style="--i:0;transform-origin:1547.6px 659.1px" d="M1783.6 553.6L1761.7 537.2L1737.4 522.5L1711 509.5L1682.7 498.5L1653 489.4L1622.1 482.3L1590.5 477.5L1558.4 474.8L1526.1 474.3L1494.2 476.1L1462.8 480L1432.3 486.1L1403.2 494.4L1375.6 504.6L1350 516.8L1326.6 530.8L1305.7 546.5L1287.6 563.7L1272.6 582.2L1260.8 601.9L1252.5 622.5L1247.8 643.7L1246.8 665.4L1249.6 687.3L1256.2 709L1266.6 730.3L1280.8 750.9L1298.5 770.6L1319.7 788.9L1344 805.8L1371.1 820.8L1400.8 833.8L1432.5 844.6L1466 853L1500.6 858.9L1535.9 862.2L1571.4 862.7L1606.5 860.6L1640.9 855.8L1673.9 848.5L1705.1 838.7L1734.1 826.6L1760.4 812.3L1783.8 796.2L1804 778.5L1820.7 759.3L1833.7 739.1L1842.9 718.1L1848.3 696.5L1849.9 674.6L1847.6 652.9L1841.6 631.4L1832 610.5L1819 590.4L1802.8 571.4Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1547.6px 659.1px" d="M1783.6 553.6L1761.7 537.2L1737.4 522.5L1711 509.5L1682.7 498.5L1653 489.4L1622.1 482.3L1590.5 477.5L1558.4 474.8L1526.1 474.3L1494.2 476.1L1462.8 480L1432.3 486.1L1403.2 494.4L1375.6 504.6L1350 516.8L1326.6 530.8L1305.7 546.5L1287.6 563.7L1272.6 582.2L1260.8 601.9L1252.5 622.5L1247.8 643.7L1246.8 665.4L1249.6 687.3L1256.2 709L1266.6 730.3L1280.8 750.9L1298.5 770.6L1319.7 788.9L1344 805.8L1371.1 820.8L1400.8 833.8L1432.5 844.6L1466 853L1500.6 858.9L1535.9 862.2L1571.4 862.7L1606.5 860.6L1640.9 855.8L1673.9 848.5L1705.1 838.7L1734.1 826.6L1760.4 812.3L1783.8 796.2L1804 778.5L1820.7 759.3L1833.7 739.1L1842.9 718.1L1848.3 696.5L1849.9 674.6L1847.6 652.9L1841.6 631.4L1832 610.5L1819 590.4L1802.8 571.4Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1547.6px 659.1px" d="M1783.6 553.6L1761.7 537.2L1737.4 522.5L1711 509.5L1682.7 498.5L1653 489.4L1622.1 482.3L1590.5 477.5L1558.4 474.8L1526.1 474.3L1494.2 476.1L1462.8 480L1432.3 486.1L1403.2 494.4L1375.6 504.6L1350 516.8L1326.6 530.8L1305.7 546.5L1287.6 563.7L1272.6 582.2L1260.8 601.9L1252.5 622.5L1247.8 643.7L1246.8 665.4L1249.6 687.3L1256.2 709L1266.6 730.3L1280.8 750.9L1298.5 770.6L1319.7 788.9L1344 805.8L1371.1 820.8L1400.8 833.8L1432.5 844.6L1466 853L1500.6 858.9L1535.9 862.2L1571.4 862.7L1606.5 860.6L1640.9 855.8L1673.9 848.5L1705.1 838.7L1734.1 826.6L1760.4 812.3L1783.8 796.2L1804 778.5L1820.7 759.3L1833.7 739.1L1842.9 718.1L1848.3 696.5L1849.9 674.6L1847.6 652.9L1841.6 631.4L1832 610.5L1819 590.4L1802.8 571.4Z"/>
-      <path class="zone__mark" d="M1421.9 733L1695 610.3L1668.9 587.9L1396.6 709.2Z"/>
-      </g>
-      <g class="zone" data-band="infrared">
-      <path class="zone__wave" style="--i:0;transform-origin:1032.4px 219.7px" d="M1241.6 140.9L1225.2 128.6L1206.5 117.6L1185.8 107.8L1163.3 99.5L1139.3 92.6L1114.2 87.3L1088.1 83.7L1061.3 81.6L1034.3 81.3L1007.2 82.6L980.4 85.6L954.2 90.2L928.8 96.4L904.6 104.1L881.8 113.3L860.7 123.8L841.6 135.6L824.8 148.5L810.3 162.4L798.5 177.1L789.6 192.4L783.6 208.3L780.6 224.4L780.9 240.6L784.3 256.7L790.9 272.4L800.7 287.7L813.5 302.1L829.3 315.7L847.8 328L868.8 339.1L892.1 348.6L917.3 356.5L944.1 362.7L972.2 367L1001.1 369.4L1030.4 369.8L1059.7 368.2L1088.7 364.7L1116.8 359.3L1143.7 352.2L1169.1 343.3L1192.6 332.9L1213.9 321L1232.6 308L1248.7 293.9L1261.9 278.9L1272 263.4L1279 247.4L1282.9 231.2L1283.5 215L1281.1 199.1L1275.5 183.5L1267 168.5L1255.6 154.2Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1032.4px 219.7px" d="M1241.6 140.9L1225.2 128.6L1206.5 117.6L1185.8 107.8L1163.3 99.5L1139.3 92.6L1114.2 87.3L1088.1 83.7L1061.3 81.6L1034.3 81.3L1007.2 82.6L980.4 85.6L954.2 90.2L928.8 96.4L904.6 104.1L881.8 113.3L860.7 123.8L841.6 135.6L824.8 148.5L810.3 162.4L798.5 177.1L789.6 192.4L783.6 208.3L780.6 224.4L780.9 240.6L784.3 256.7L790.9 272.4L800.7 287.7L813.5 302.1L829.3 315.7L847.8 328L868.8 339.1L892.1 348.6L917.3 356.5L944.1 362.7L972.2 367L1001.1 369.4L1030.4 369.8L1059.7 368.2L1088.7 364.7L1116.8 359.3L1143.7 352.2L1169.1 343.3L1192.6 332.9L1213.9 321L1232.6 308L1248.7 293.9L1261.9 278.9L1272 263.4L1279 247.4L1282.9 231.2L1283.5 215L1281.1 199.1L1275.5 183.5L1267 168.5L1255.6 154.2Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1032.4px 219.7px" d="M1241.6 140.9L1225.2 128.6L1206.5 117.6L1185.8 107.8L1163.3 99.5L1139.3 92.6L1114.2 87.3L1088.1 83.7L1061.3 81.6L1034.3 81.3L1007.2 82.6L980.4 85.6L954.2 90.2L928.8 96.4L904.6 104.1L881.8 113.3L860.7 123.8L841.6 135.6L824.8 148.5L810.3 162.4L798.5 177.1L789.6 192.4L783.6 208.3L780.6 224.4L780.9 240.6L784.3 256.7L790.9 272.4L800.7 287.7L813.5 302.1L829.3 315.7L847.8 328L868.8 339.1L892.1 348.6L917.3 356.5L944.1 362.7L972.2 367L1001.1 369.4L1030.4 369.8L1059.7 368.2L1088.7 364.7L1116.8 359.3L1143.7 352.2L1169.1 343.3L1192.6 332.9L1213.9 321L1232.6 308L1248.7 293.9L1261.9 278.9L1272 263.4L1279 247.4L1282.9 231.2L1283.5 215L1281.1 199.1L1275.5 183.5L1267 168.5L1255.6 154.2Z"/>
-      <path class="zone__mark" d="M1057.8 218L1054.1 215.5L1049.3 213.6L1043.8 212.6L1037.9 212.4L1032.1 213L1026.7 214.5L1022.1 216.8L1018.7 219.6L1016.5 222.8L1015.9 226.2L1016.9 229.5L1019.3 232.6L1023 235.1L1027.8 237L1033.4 238.1L1039.3 238.3L1045.2 237.6L1050.6 236.1L1055.1 233.8L1058.6 231L1060.7 227.8L1061.2 224.4L1060.3 221.1Z"/>
-      <path class="zone__mark" d="M1149.6 183.4L1145.8 180.9L1141 179.1L1135.5 178L1129.7 177.8L1123.9 178.5L1118.6 180L1114.2 182.2L1110.8 184.9L1108.8 188.1L1108.3 191.4L1109.3 194.7L1111.8 197.7L1115.5 200.2L1120.3 202L1125.9 203.1L1131.7 203.3L1137.5 202.6L1142.8 201.1L1147.3 198.9L1150.6 196.1L1152.6 193L1153.1 189.6L1152.1 186.4Z"/>
-      </g>
-      <g class="zone" data-band="ble">
-      <path class="zone__wave" style="--i:0;transform-origin:1034.1px 512px" d="M1260 419.9L1242.1 405.6L1221.9 392.7L1199.5 381.4L1175.2 371.7L1149.3 363.7L1122.2 357.5L1094 353.2L1065.2 350.9L1036 350.5L1006.8 352L977.9 355.5L949.6 360.9L922.2 368.1L896.1 377.1L871.5 387.7L848.7 400L828 413.7L809.8 428.8L794.1 445L781.3 462.1L771.5 480.1L764.9 498.6L761.7 517.5L761.8 536.4L765.4 555.3L772.5 573.8L783 591.7L796.9 608.7L813.9 624.5L833.9 639.1L856.7 652.1L881.9 663.3L909.2 672.6L938.3 679.9L968.8 684.9L1000.1 687.7L1032 688.2L1063.8 686.4L1095.2 682.3L1125.7 676L1155 667.5L1182.5 657.1L1207.9 644.8L1230.9 630.9L1251.2 615.5L1268.5 599L1282.7 581.4L1293.6 563.2L1301.1 544.4L1305.1 525.5L1305.7 506.5L1302.9 487.8L1296.8 469.6L1287.5 452.1L1275.2 435.5Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1034.1px 512px" d="M1260 419.9L1242.1 405.6L1221.9 392.7L1199.5 381.4L1175.2 371.7L1149.3 363.7L1122.2 357.5L1094 353.2L1065.2 350.9L1036 350.5L1006.8 352L977.9 355.5L949.6 360.9L922.2 368.1L896.1 377.1L871.5 387.7L848.7 400L828 413.7L809.8 428.8L794.1 445L781.3 462.1L771.5 480.1L764.9 498.6L761.7 517.5L761.8 536.4L765.4 555.3L772.5 573.8L783 591.7L796.9 608.7L813.9 624.5L833.9 639.1L856.7 652.1L881.9 663.3L909.2 672.6L938.3 679.9L968.8 684.9L1000.1 687.7L1032 688.2L1063.8 686.4L1095.2 682.3L1125.7 676L1155 667.5L1182.5 657.1L1207.9 644.8L1230.9 630.9L1251.2 615.5L1268.5 599L1282.7 581.4L1293.6 563.2L1301.1 544.4L1305.1 525.5L1305.7 506.5L1302.9 487.8L1296.8 469.6L1287.5 452.1L1275.2 435.5Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1034.1px 512px" d="M1260 419.9L1242.1 405.6L1221.9 392.7L1199.5 381.4L1175.2 371.7L1149.3 363.7L1122.2 357.5L1094 353.2L1065.2 350.9L1036 350.5L1006.8 352L977.9 355.5L949.6 360.9L922.2 368.1L896.1 377.1L871.5 387.7L848.7 400L828 413.7L809.8 428.8L794.1 445L781.3 462.1L771.5 480.1L764.9 498.6L761.7 517.5L761.8 536.4L765.4 555.3L772.5 573.8L783 591.7L796.9 608.7L813.9 624.5L833.9 639.1L856.7 652.1L881.9 663.3L909.2 672.6L938.3 679.9L968.8 684.9L1000.1 687.7L1032 688.2L1063.8 686.4L1095.2 682.3L1125.7 676L1155 667.5L1182.5 657.1L1207.9 644.8L1230.9 630.9L1251.2 615.5L1268.5 599L1282.7 581.4L1293.6 563.2L1301.1 544.4L1305.1 525.5L1305.7 506.5L1302.9 487.8L1296.8 469.6L1287.5 452.1L1275.2 435.5Z"/>
-      <path class="zone__wave" style="--i:0;transform-origin:1504px 320.5px" d="M1708.3 237.2L1689.7 224.3L1669 212.6L1646.4 202.3L1622.1 193.5L1596.6 186.3L1570 180.7L1542.7 176.8L1515 174.7L1487.2 174.3L1459.5 175.7L1432.4 178.8L1406.1 183.7L1380.8 190.2L1357 198.4L1334.8 208.1L1314.6 219.2L1296.6 231.6L1281 245.2L1268 259.9L1257.8 275.4L1250.7 291.6L1246.6 308.4L1245.8 325.4L1248.2 342.6L1253.8 359.6L1262.8 376.3L1274.9 392.4L1290 407.7L1308.1 422L1328.8 435.1L1351.9 446.8L1377.1 456.9L1404.2 465.3L1432.6 471.8L1462 476.4L1492.1 478.9L1522.3 479.3L1552.3 477.7L1581.7 474L1609.9 468.3L1636.6 460.7L1661.5 451.3L1684.3 440.2L1704.5 427.7L1722 413.9L1736.6 398.9L1748.1 383.1L1756.4 366.7L1761.4 349.8L1763.1 332.7L1761.6 315.6L1756.8 298.7L1749 282.2L1738.2 266.3L1724.5 251.3Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1504px 320.5px" d="M1708.3 237.2L1689.7 224.3L1669 212.6L1646.4 202.3L1622.1 193.5L1596.6 186.3L1570 180.7L1542.7 176.8L1515 174.7L1487.2 174.3L1459.5 175.7L1432.4 178.8L1406.1 183.7L1380.8 190.2L1357 198.4L1334.8 208.1L1314.6 219.2L1296.6 231.6L1281 245.2L1268 259.9L1257.8 275.4L1250.7 291.6L1246.6 308.4L1245.8 325.4L1248.2 342.6L1253.8 359.6L1262.8 376.3L1274.9 392.4L1290 407.7L1308.1 422L1328.8 435.1L1351.9 446.8L1377.1 456.9L1404.2 465.3L1432.6 471.8L1462 476.4L1492.1 478.9L1522.3 479.3L1552.3 477.7L1581.7 474L1609.9 468.3L1636.6 460.7L1661.5 451.3L1684.3 440.2L1704.5 427.7L1722 413.9L1736.6 398.9L1748.1 383.1L1756.4 366.7L1761.4 349.8L1763.1 332.7L1761.6 315.6L1756.8 298.7L1749 282.2L1738.2 266.3L1724.5 251.3Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1504px 320.5px" d="M1708.3 237.2L1689.7 224.3L1669 212.6L1646.4 202.3L1622.1 193.5L1596.6 186.3L1570 180.7L1542.7 176.8L1515 174.7L1487.2 174.3L1459.5 175.7L1432.4 178.8L1406.1 183.7L1380.8 190.2L1357 198.4L1334.8 208.1L1314.6 219.2L1296.6 231.6L1281 245.2L1268 259.9L1257.8 275.4L1250.7 291.6L1246.6 308.4L1245.8 325.4L1248.2 342.6L1253.8 359.6L1262.8 376.3L1274.9 392.4L1290 407.7L1308.1 422L1328.8 435.1L1351.9 446.8L1377.1 456.9L1404.2 465.3L1432.6 471.8L1462 476.4L1492.1 478.9L1522.3 479.3L1552.3 477.7L1581.7 474L1609.9 468.3L1636.6 460.7L1661.5 451.3L1684.3 440.2L1704.5 427.7L1722 413.9L1736.6 398.9L1748.1 383.1L1756.4 366.7L1761.4 349.8L1763.1 332.7L1761.6 315.6L1756.8 298.7L1749 282.2L1738.2 266.3L1724.5 251.3Z"/>
-      <path class="zone__mark" d="M1051.3 557.4L1093.1 540.1L1018.1 467.3L976.6 483.9Z"/>
-      <path class="zone__mark" d="M1519.8 357.1L1557.6 341.6L1488.5 284.5L1451 299.6Z"/>
-      </g>
-      </svg>
-      <!-- /gen:hero-layers -->
+<header class="film" id="film" aria-labelledby="hero-title">
+  <div class="film__stage">
+    <div class="film__view" id="film-view">
+      <picture><source media="(max-width: 899px)" srcset="img/film/840/000.webp"><img class="film__poster" src="img/film/1680/000.webp" width="1680" height="1050" alt="Fox One: a flat black case with a white wolf printed on its face, over a table of five radio bands." fetchpriority="high"></picture>
+      <canvas id="film-canvas" width="1680" height="1050" aria-hidden="true"></canvas>
+      <div class="film__screen" id="film-screen" aria-hidden="true"></div>
     </div>
-  </div>
-  <div class="hero__body">
-    <span class="rd-label rd-muted" data-reveal>Pocket radio tool for your phone</span>
-    <h1 class="rd-display rd-display--hero" id="hero-title" data-reveal>Five bands.<br>No screen.</h1>
-    <p class="rd-lead" data-reveal>Sub-GHz, NFC, 125 kHz RFID, infrared and 2.4 GHz in a case that holds to the back of your phone. The phone is its display and its keypad.</p>
-    <div class="hero__actions" data-reveal>
-      <a class="rd-button rd-button--filled" href="#demo">Try the link</a>
-      <a class="rd-button" href="https://github.com/juano2310/fox_one">Get the source</a>
+    <div class="film__words">
+      <div class="film__cap film__cap--hero is-on" data-from="-1" data-to="0.13">
+        <h1 class="mega" id="hero-title">Snap on.<br>Tune in.</h1>
+        <p class="rd-lead">The pocket multi-tool for radio that uses the best screen you own: your phone.</p>
+        <div class="hero__actions"><a class="rd-button rd-button--filled" href="#demo">Try it now</a><a class="rd-button" href="#compare">Compare it</a></div>
+      </div>
+      <div class="film__cap" data-from="0.17" data-to="0.43">
+        <h2 class="mega">Magnets do<br>the rest.</h2>
+        <p class="rd-lead">A steel ring meets the magnets in your phone or its case. No cable. No clip.</p>
+      </div>
+      <div class="film__cap" data-from="0.47" data-to="0.69">
+        <h2 class="mega">Click.</h2>
+        <p class="rd-lead">The width of a phone, and cut to clear the camera. Paired once, encrypted over Bluetooth LE.</p>
+        <picture class="film__still"><source type="image/avif" srcset="img/pair-840.avif 840w, img/pair-1680.avif 1680w" sizes="100vw"><img src="img/pair-840.webp" width="1680" height="1050" alt="Fox One held to the back of a pale phone, its status light green." loading="lazy" decoding="async"></picture>
+      </div>
+      <div class="film__cap" data-from="0.76" data-to="2">
+        <h2 class="mega">Now your<br>phone has<br>radios.</h2>
+        <p class="rd-lead">Every app on Fox One appears on your screen, under your thumb.</p>
+      </div>
     </div>
+    <span class="rd-label rd-muted film__hint" id="film-hint" aria-hidden="true">Scroll</span>
+    <span class="film__proto"><span class="rd-status">Prototype</span></span>
   </div>
-  <p class="hero__state" aria-hidden="true"><span class="rd-status" id="hero-state" data-state="work">NFC · 13.56 MHz</span></p>
 </header>
+
+<section class="ticker" aria-label="The five bands"><p>433 / 868 / 915 MHz<i></i>13.56 MHz<i></i>125 kHz<i></i>940 nm<i></i>2.4 GHz</p></section>
+
+<section class="upgrade" id="screen" aria-labelledby="screen-title">
+  <div class="upgrade__head">
+    <h2 class="mega" id="screen-title" data-reveal>386 times<br>the pixels.</h2>
+    <p class="rd-lead" data-reveal>Pocket radio tools show you the world through a tiny window. Fox One left the window out and used the one in your hand. Drag to see the difference.</p>
+  </div>
+  <div class="upgrade__stage" data-reveal="fade">
+    <div class="small" aria-hidden="true">
+      <canvas id="small-screen" width="128" height="64"></canvas>
+      <span class="rd-label rd-muted">1.4 inch, 128 × 64<br>Drawn to the same scale</span>
+    </div>
+    <div class="wipe" id="wipe">
+      <canvas id="wipe-canvas" width="804" height="1748" role="img" aria-label="The same card read shown twice: in the coarse black and white pixels of a 128 by 64 display, and sharp on a phone."></canvas>
+      <i class="wipe__line" aria-hidden="true"></i>
+      <input type="range" id="wipe-range" min="0" max="100" value="50" aria-label="Slide between a 128 by 64 display and a phone's screen">
+      <span class="rd-label wipe__tag wipe__tag--l" aria-hidden="true">128 × 64</span><span class="rd-label wipe__tag wipe__tag--r" aria-hidden="true">Your phone</span>
+    </div>
+    <dl class="upgrade__facts">
+      <div><dt class="figure">6.3 in</dt><dd>of colour touch screen, where a 1.4 inch display would be.<sup>1</sup></dd></div>
+      <div><dt class="figure">Your keyboard</dt><dd>Name a file by typing it, not by picking letters with a pad.</dd></div>
+      <div><dt class="figure">0 updates</dt><dd>The firmware describes each screen and the app draws it. New apps need no app update.</dd></div>
+    </dl>
+  </div>
+  <p class="foot-note"><sup>1</sup> An iPhone 17 as the example: <a href="https://www.apple.com/iphone-17/specs/">6.3 inches, 2622 × 1206 pixels</a>. The other display is <a href="https://flipper.net/pages/flipper-zero">Flipper Zero's</a>: 1.4 inches, 128 × 64. On the slider it stands on its end, stretched to the phone's size.</p>
+</section>
+
+<section class="scenes" id="bands" aria-labelledby="bands-title">
+  <div class="scenes__head"><h2 class="mega" id="bands-title" data-reveal>Five bands.<br>One pocket.</h2><p class="rd-lead" data-reveal>You are surrounded by signals. These are the ones you can now pick up.</p></div>
+  <div class="scenes__track" id="scenes">
+    <canvas class="scenes__signal" id="signal" aria-hidden="true"></canvas>
+    <article class="scene" data-band="subghz">
+      <div class="scene__pic"><picture><source type="image/avif" srcset="img/with-subghz-800.avif 800w, img/with-subghz-1600.avif 1600w" sizes="(max-width: 899px) 100vw, 58vw"><img src="img/with-subghz-800.webp" srcset="img/with-subghz-800.webp 800w, img/with-subghz-1600.webp 1600w" sizes="(max-width: 899px) 100vw, 58vw" width="1600" height="1200" alt="A gate remote beside Fox One, with rings of light between them." loading="lazy" decoding="async"></picture></div>
+      <div class="scene__text"><p class="scene__freq">433 / 868 / 915 MHz</p><h3 class="rd-display">The gate remote.</h3><p class="rd-lead">Read a fixed-code remote, keep it as a file, and send it again from your phone. Two radios, each with its own antenna.</p><span class="rd-label rd-muted">Sub-GHz</span></div>
+    </article>
+    <article class="scene" data-band="nfc">
+      <div class="scene__pic"><picture><source type="image/avif" srcset="img/with-nfc-800.avif 800w, img/with-nfc-1600.avif 1600w" sizes="(max-width: 899px) 100vw, 58vw"><img src="img/with-nfc-800.webp" srcset="img/with-nfc-800.webp 800w, img/with-nfc-1600.webp 1600w" sizes="(max-width: 899px) 100vw, 58vw" width="1600" height="1200" alt="A white card held to the wolf on Fox One, with rings of light between them." loading="lazy" decoding="async"></picture></div>
+      <div class="scene__text"><p class="scene__freq">13.56 MHz</p><h3 class="rd-display">The card in your wallet.</h3><p class="rd-lead">Hold it to the wolf. Fox One reads who the card says it is: UID, ATQA and SAK.</p><span class="rd-label rd-muted">NFC</span></div>
+    </article>
+    <article class="scene" data-band="rfid">
+      <div class="scene__pic"><picture><source type="image/avif" srcset="img/with-rfid-800.avif 800w, img/with-rfid-1600.avif 1600w" sizes="(max-width: 899px) 100vw, 58vw"><img src="img/with-rfid-800.webp" srcset="img/with-rfid-800.webp 800w, img/with-rfid-1600.webp 1600w" sizes="(max-width: 899px) 100vw, 58vw" width="1600" height="1200" alt="A round key tag under the bottom edge of Fox One, with rings of light between them." loading="lazy" decoding="async"></picture></div>
+      <div class="scene__text"><p class="scene__freq">125 kHz</p><h3 class="rd-display">The tag on your keys.</h3><p class="rd-lead">Read an EM4100 tag, save it, and write it to a blank T5577. The coil runs along the bottom edge.</p><span class="rd-label rd-muted">RFID</span></div>
+    </article>
+    <article class="scene" data-band="infrared">
+      <div class="scene__pic"><picture><source type="image/avif" srcset="img/with-infrared-800.avif 800w, img/with-infrared-1600.avif 1600w" sizes="(max-width: 899px) 100vw, 58vw"><img src="img/with-infrared-800.webp" srcset="img/with-infrared-800.webp 800w, img/with-infrared-1600.webp 1600w" sizes="(max-width: 899px) 100vw, 58vw" width="1600" height="1200" alt="A TV remote pointing at the nose of Fox One, with rings of light between them." loading="lazy" decoding="async"></picture></div>
+      <div class="scene__text"><p class="scene__freq">940 nm</p><h3 class="rd-display">Every remote in the drawer.</h3><p class="rd-lead">Point a remote at the nose and press a button. Fox One learns it, names it and sends it back.</p><span class="rd-label rd-muted">Infrared</span></div>
+    </article>
+    <article class="scene" data-band="ble">
+      <div class="scene__pic"><picture><source type="image/avif" srcset="img/with-ble-800.avif 800w, img/with-ble-1600.avif 1600w" sizes="(max-width: 899px) 100vw, 58vw"><img src="img/with-ble-800.webp" srcset="img/with-ble-800.webp 800w, img/with-ble-1600.webp 1600w" sizes="(max-width: 899px) 100vw, 58vw" width="1600" height="1200" alt="A light bulb beside Fox One, with rings of light between them." loading="lazy" decoding="async"></picture></div>
+      <div class="scene__text"><p class="scene__freq">2.4 GHz</p><h3 class="rd-display">The smart home.</h3><p class="rd-lead">See the Zigbee and Thread networks around you and how busy each channel is, on a radio of their own.</p><span class="rd-label rd-muted">Zigbee and Thread</span></div>
+    </article>
+  </div>
+  <div class="also" data-reveal><p><b>And two that need no antenna.</b> Read, save, write and emulate iButton keys. Keep everything on a microSD card, in the file formats Flipper uses.</p></div>
+</section>
 
 <section class="feature demo" id="demo" aria-labelledby="demo-title">
   <div class="feature__text">
     <div>
-      <h2 class="rd-display" id="demo-title" data-reveal>The phone is the screen.</h2>
-      <p data-reveal>The firmware does not draw. It describes each screen, a menu, a dialog or a text prompt, and sends the description over Bluetooth LE. The app draws it and sends back what you did. A new firmware app needs no app update.</p>
-      <p data-reveal>Open Sub-GHz, NFC or About on the phone. Every tap is a request, an answer and a new view, in the messages of the real protocol.</p>
+      <h2 class="rd-display" id="demo-title" data-reveal>Go on. Tap it.</h2>
+      <p data-reveal>A working model of the Fox One app, right here in the page. Open NFC and read a card.</p>
+      <p data-reveal>Under it you see what really crosses the air: every tap is a request, an answer and a new screen, in the messages of the real protocol.</p>
     </div>
     <span class="rd-label rd-muted" data-reveal="fade">Paired with a six-digit code, bonded and encrypted. <a href="https://github.com/juano2310/fox_one/blob/main/docs/PROTOCOL.md">Read the protocol</a></span>
   </div>
@@ -207,139 +229,11 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   </div>
 </section>
 
-<section class="feature bands" id="bands" aria-labelledby="bands-title">
-  <div class="feature__text">
-    <div>
-      <h2 class="rd-display" id="bands-title" data-reveal>Five bands.</h2>
-      <p data-reveal>Each radio has an antenna of its own, and the face is the legend: every mark is printed over the part it names.</p>
-      <ol class="rows bands__rows" id="band-rows">
-        <li data-reveal><button class="rd-index-row" type="button" data-band="subghz"><span class="rd-index-row__num">01</span><span class="rd-index-row__main"><span class="rd-index-row__title">Sub-GHz</span><span class="rd-index-row__detail">433 / 868 / 915 MHz. Two radios, a spring antenna down each side</span></span></button></li>
-        <li data-reveal><button class="rd-index-row is-on" type="button" data-band="nfc"><span class="rd-index-row__num">02</span><span class="rd-index-row__main"><span class="rd-index-row__title">NFC</span><span class="rd-index-row__detail">13.56 MHz. An antenna behind the wolf: hold a card there</span></span></button></li>
-        <li data-reveal><button class="rd-index-row" type="button" data-band="rfid"><span class="rd-index-row__num">03</span><span class="rd-index-row__main"><span class="rd-index-row__title">RFID</span><span class="rd-index-row__detail">125 kHz. A wound coil at the bottom edge</span></span></button></li>
-        <li data-reveal><button class="rd-index-row" type="button" data-band="infrared"><span class="rd-index-row__num">04</span><span class="rd-index-row__main"><span class="rd-index-row__title">Infrared</span><span class="rd-index-row__detail">940 nm. An LED and a receiver in the nose</span></span></button></li>
-        <li data-reveal><button class="rd-index-row" type="button" data-band="ble"><span class="rd-index-row__num">05</span><span class="rd-index-row__main"><span class="rd-index-row__title">2.4 GHz</span><span class="rd-index-row__detail">Bluetooth LE to the phone, and a second radio for Zigbee and Thread</span></span></button></li>
-      </ol>
-    </div>
-    <span class="rd-label rd-muted" data-reveal="fade" id="band-hint" hidden>Pick a band</span>
-  </div>
-  <div class="shot bands__shot" id="bands-shot">
-    <picture>
-      <source type="image/avif" srcset="img/top-600.avif 600w, img/top-900.avif 900w, img/top-1200.avif 1200w" sizes="(max-width: 719px) 92vw, 46vw">
-      <source type="image/webp" srcset="img/top-600.webp 600w, img/top-900.webp 900w, img/top-1200.webp 1200w" sizes="(max-width: 719px) 92vw, 46vw">
-      <img src="img/top-900.webp" width="1200" height="1600" alt="The face of Fox One from straight above: the wolf's head between the marks NFC and TAP, the two lights Status and Charge, pinholes for Boot and Reset, side ticks for USB-C and microSD, and a table of the five bands above the name." loading="lazy" decoding="async">
-    </picture>
-    <!-- gen:top-layers -->
-      <span class="leds" aria-hidden="true">
-      <i class="led" data-led="status" style="--x:35.333;--y:46.938;--w:6.833;--h:5.188;--m:url(img/top-status.webp)"></i>
-      <i class="led" data-led="charge" style="--x:33.167;--y:59.375;--w:6.917;--h:5.188;--m:url(img/top-charge.webp)"></i>
-      </span>
-      <svg class="zones" viewBox="0 0 1200 1600" preserveAspectRatio="none" aria-hidden="true">
-      <g class="zone" data-band="subghz">
-      <path class="zone__wave" style="--i:0;transform-origin:192.6px 1274.2px" d="M578.2 1274.2L575.7 1231.1L568.5 1188.4L556.5 1146.9L540 1106.9L519.1 1069.1L494 1033.8L465.2 1001.6L433 972.8L397.7 947.8L359.9 926.9L319.9 910.3L278.4 898.3L235.8 891.1L192.6 888.7L149.4 891.1L106.8 898.3L65.3 910.3L25.3 926.9L-12.5 947.8L-47.8 972.8L-80 1001.6L-108.8 1033.8L-133.8 1069.1L-154.8 1106.9L-171.3 1146.9L-183.3 1188.4L-190.5 1231.1L-192.9 1274.2L-190.5 1317.4L-183.3 1360L-171.3 1401.6L-154.8 1441.5L-133.8 1479.3L-108.8 1514.6L-80 1546.8L-47.8 1575.6L-12.5 1600.7L25.3 1621.6L65.3 1638.1L106.8 1650.1L149.4 1657.3L192.6 1659.8L235.8 1657.3L278.4 1650.1L319.9 1638.1L359.9 1621.6L397.7 1600.7L433 1575.6L465.2 1546.8L494 1514.6L519.1 1479.3L540 1441.5L556.5 1401.6L568.5 1360L575.7 1317.4Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:192.6px 1274.2px" d="M578.2 1274.2L575.7 1231.1L568.5 1188.4L556.5 1146.9L540 1106.9L519.1 1069.1L494 1033.8L465.2 1001.6L433 972.8L397.7 947.8L359.9 926.9L319.9 910.3L278.4 898.3L235.8 891.1L192.6 888.7L149.4 891.1L106.8 898.3L65.3 910.3L25.3 926.9L-12.5 947.8L-47.8 972.8L-80 1001.6L-108.8 1033.8L-133.8 1069.1L-154.8 1106.9L-171.3 1146.9L-183.3 1188.4L-190.5 1231.1L-192.9 1274.2L-190.5 1317.4L-183.3 1360L-171.3 1401.6L-154.8 1441.5L-133.8 1479.3L-108.8 1514.6L-80 1546.8L-47.8 1575.6L-12.5 1600.7L25.3 1621.6L65.3 1638.1L106.8 1650.1L149.4 1657.3L192.6 1659.8L235.8 1657.3L278.4 1650.1L319.9 1638.1L359.9 1621.6L397.7 1600.7L433 1575.6L465.2 1546.8L494 1514.6L519.1 1479.3L540 1441.5L556.5 1401.6L568.5 1360L575.7 1317.4Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:192.6px 1274.2px" d="M578.2 1274.2L575.7 1231.1L568.5 1188.4L556.5 1146.9L540 1106.9L519.1 1069.1L494 1033.8L465.2 1001.6L433 972.8L397.7 947.8L359.9 926.9L319.9 910.3L278.4 898.3L235.8 891.1L192.6 888.7L149.4 891.1L106.8 898.3L65.3 910.3L25.3 926.9L-12.5 947.8L-47.8 972.8L-80 1001.6L-108.8 1033.8L-133.8 1069.1L-154.8 1106.9L-171.3 1146.9L-183.3 1188.4L-190.5 1231.1L-192.9 1274.2L-190.5 1317.4L-183.3 1360L-171.3 1401.6L-154.8 1441.5L-133.8 1479.3L-108.8 1514.6L-80 1546.8L-47.8 1575.6L-12.5 1600.7L25.3 1621.6L65.3 1638.1L106.8 1650.1L149.4 1657.3L192.6 1659.8L235.8 1657.3L278.4 1650.1L319.9 1638.1L359.9 1621.6L397.7 1600.7L433 1575.6L465.2 1546.8L494 1514.6L519.1 1479.3L540 1441.5L556.5 1401.6L568.5 1360L575.7 1317.4Z"/>
-      <path class="zone__wave" style="--i:0;transform-origin:1006.1px 1275.5px" d="M1391.6 1275.5L1389.2 1232.3L1382 1189.7L1370 1148.2L1353.5 1108.2L1332.6 1070.4L1307.5 1035.1L1278.7 1002.9L1246.5 974.1L1211.2 949.1L1173.4 928.1L1133.4 911.6L1091.9 899.6L1049.3 892.4L1006.1 890L962.9 892.4L920.3 899.6L878.8 911.6L838.8 928.1L801 949.1L765.7 974.1L733.5 1002.9L704.7 1035.1L679.7 1070.4L658.7 1108.2L642.2 1148.2L630.2 1189.7L623 1232.3L620.6 1275.5L623 1318.7L630.2 1361.3L642.2 1402.8L658.7 1442.8L679.7 1480.6L704.7 1515.9L733.5 1548.1L765.7 1576.9L801 1602L838.8 1622.9L878.8 1639.4L920.3 1651.4L962.9 1658.6L1006.1 1661L1049.3 1658.6L1091.9 1651.4L1133.4 1639.4L1173.4 1622.9L1211.2 1602L1246.5 1576.9L1278.7 1548.1L1307.5 1515.9L1332.6 1480.6L1353.5 1442.8L1370 1402.8L1382 1361.3L1389.2 1318.7Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1006.1px 1275.5px" d="M1391.6 1275.5L1389.2 1232.3L1382 1189.7L1370 1148.2L1353.5 1108.2L1332.6 1070.4L1307.5 1035.1L1278.7 1002.9L1246.5 974.1L1211.2 949.1L1173.4 928.1L1133.4 911.6L1091.9 899.6L1049.3 892.4L1006.1 890L962.9 892.4L920.3 899.6L878.8 911.6L838.8 928.1L801 949.1L765.7 974.1L733.5 1002.9L704.7 1035.1L679.7 1070.4L658.7 1108.2L642.2 1148.2L630.2 1189.7L623 1232.3L620.6 1275.5L623 1318.7L630.2 1361.3L642.2 1402.8L658.7 1442.8L679.7 1480.6L704.7 1515.9L733.5 1548.1L765.7 1576.9L801 1602L838.8 1622.9L878.8 1639.4L920.3 1651.4L962.9 1658.6L1006.1 1661L1049.3 1658.6L1091.9 1651.4L1133.4 1639.4L1173.4 1622.9L1211.2 1602L1246.5 1576.9L1278.7 1548.1L1307.5 1515.9L1332.6 1480.6L1353.5 1442.8L1370 1402.8L1382 1361.3L1389.2 1318.7Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1006.1px 1275.5px" d="M1391.6 1275.5L1389.2 1232.3L1382 1189.7L1370 1148.2L1353.5 1108.2L1332.6 1070.4L1307.5 1035.1L1278.7 1002.9L1246.5 974.1L1211.2 949.1L1173.4 928.1L1133.4 911.6L1091.9 899.6L1049.3 892.4L1006.1 890L962.9 892.4L920.3 899.6L878.8 911.6L838.8 928.1L801 949.1L765.7 974.1L733.5 1002.9L704.7 1035.1L679.7 1070.4L658.7 1108.2L642.2 1148.2L630.2 1189.7L623 1232.3L620.6 1275.5L623 1318.7L630.2 1361.3L642.2 1402.8L658.7 1442.8L679.7 1480.6L704.7 1515.9L733.5 1548.1L765.7 1576.9L801 1602L838.8 1622.9L878.8 1639.4L920.3 1651.4L962.9 1658.6L1006.1 1661L1049.3 1658.6L1091.9 1651.4L1133.4 1639.4L1173.4 1622.9L1211.2 1602L1246.5 1576.9L1278.7 1548.1L1307.5 1515.9L1332.6 1480.6L1353.5 1442.8L1370 1402.8L1382 1361.3L1389.2 1318.7Z"/>
-      <path class="zone__mark" d="M157.9 1402.7L227.3 1402.7L227.3 1145.7L157.9 1145.7Z"/>
-      <path class="zone__mark" d="M970.1 1368L1042.1 1368L1042.1 1184.3L970.1 1184.3Z"/>
-      </g>
-      <g class="zone is-on" data-band="nfc">
-      <path class="zone__wave" style="--i:0;transform-origin:600px 528.8px" d="M1062.7 528.8L1059.7 477L1051.1 425.9L1036.7 376L1016.8 328.1L991.7 282.7L961.7 240.4L927.1 201.7L888.5 167.1L846.1 137.1L800.7 112L752.8 92.1L703 77.8L651.8 69.1L600 66.2L548.2 69.1L497.1 77.8L447.2 92.1L399.3 112L353.9 137.1L311.5 167.1L272.9 201.7L238.3 240.4L208.3 282.7L183.2 328.1L163.3 376L148.9 425.9L140.3 477L137.3 528.8L140.3 580.6L148.9 631.8L163.3 681.6L183.2 729.6L208.3 775L238.3 817.3L272.9 856L311.5 890.6L353.9 920.6L399.3 945.7L447.2 965.5L497.1 979.9L548.2 988.6L600 991.5L651.8 988.6L703 979.9L752.8 965.5L800.7 945.7L846.1 920.6L888.5 890.6L927.1 856L961.7 817.3L991.7 775L1016.8 729.6L1036.7 681.6L1051.1 631.8L1059.7 580.6Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:600px 528.8px" d="M1062.7 528.8L1059.7 477L1051.1 425.9L1036.7 376L1016.8 328.1L991.7 282.7L961.7 240.4L927.1 201.7L888.5 167.1L846.1 137.1L800.7 112L752.8 92.1L703 77.8L651.8 69.1L600 66.2L548.2 69.1L497.1 77.8L447.2 92.1L399.3 112L353.9 137.1L311.5 167.1L272.9 201.7L238.3 240.4L208.3 282.7L183.2 328.1L163.3 376L148.9 425.9L140.3 477L137.3 528.8L140.3 580.6L148.9 631.8L163.3 681.6L183.2 729.6L208.3 775L238.3 817.3L272.9 856L311.5 890.6L353.9 920.6L399.3 945.7L447.2 965.5L497.1 979.9L548.2 988.6L600 991.5L651.8 988.6L703 979.9L752.8 965.5L800.7 945.7L846.1 920.6L888.5 890.6L927.1 856L961.7 817.3L991.7 775L1016.8 729.6L1036.7 681.6L1051.1 631.8L1059.7 580.6Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:600px 528.8px" d="M1062.7 528.8L1059.7 477L1051.1 425.9L1036.7 376L1016.8 328.1L991.7 282.7L961.7 240.4L927.1 201.7L888.5 167.1L846.1 137.1L800.7 112L752.8 92.1L703 77.8L651.8 69.1L600 66.2L548.2 69.1L497.1 77.8L447.2 92.1L399.3 112L353.9 137.1L311.5 167.1L272.9 201.7L238.3 240.4L208.3 282.7L183.2 328.1L163.3 376L148.9 425.9L140.3 477L137.3 528.8L140.3 580.6L148.9 631.8L163.3 681.6L183.2 729.6L208.3 775L238.3 817.3L272.9 856L311.5 890.6L353.9 920.6L399.3 945.7L447.2 965.5L497.1 979.9L548.2 988.6L600 991.5L651.8 988.6L703 979.9L752.8 965.5L800.7 945.7L846.1 920.6L888.5 890.6L927.1 856L961.7 817.3L991.7 775L1016.8 729.6L1036.7 681.6L1051.1 631.8L1059.7 580.6Z"/>
-      <path class="zone__mark" d="M227.3 638.1L972.7 638.1L972.7 419.6L227.3 419.6Z"/>
-      </g>
-      <g class="zone" data-band="rfid">
-      <path class="zone__wave" style="--i:0;transform-origin:600px 1447.7px" d="M1011.2 1447.7L1008.7 1401.7L1000.9 1356.2L988.2 1311.9L970.5 1269.3L948.2 1228.9L921.5 1191.3L890.8 1156.9L856.4 1126.2L818.8 1099.5L778.4 1077.2L735.8 1059.5L691.5 1046.8L646 1039.1L600 1036.5L554 1039.1L508.5 1046.8L464.2 1059.5L421.6 1077.2L381.2 1099.5L343.6 1126.2L309.2 1156.9L278.5 1191.3L251.8 1228.9L229.5 1269.3L211.8 1311.9L199.1 1356.2L191.3 1401.7L188.8 1447.7L191.3 1493.8L199.1 1539.2L211.8 1583.5L229.5 1626.1L251.8 1666.5L278.5 1704.1L309.2 1738.5L343.6 1769.2L381.2 1795.9L421.6 1818.2L464.2 1835.9L508.5 1848.6L554 1856.4L600 1859L646 1856.4L691.5 1848.6L735.8 1835.9L778.4 1818.2L818.8 1795.9L856.4 1769.2L890.8 1738.5L921.5 1704.1L948.2 1666.5L970.5 1626.1L988.2 1583.5L1000.9 1539.2L1008.7 1493.8Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:600px 1447.7px" d="M1011.2 1447.7L1008.7 1401.7L1000.9 1356.2L988.2 1311.9L970.5 1269.3L948.2 1228.9L921.5 1191.3L890.8 1156.9L856.4 1126.2L818.8 1099.5L778.4 1077.2L735.8 1059.5L691.5 1046.8L646 1039.1L600 1036.5L554 1039.1L508.5 1046.8L464.2 1059.5L421.6 1077.2L381.2 1099.5L343.6 1126.2L309.2 1156.9L278.5 1191.3L251.8 1228.9L229.5 1269.3L211.8 1311.9L199.1 1356.2L191.3 1401.7L188.8 1447.7L191.3 1493.8L199.1 1539.2L211.8 1583.5L229.5 1626.1L251.8 1666.5L278.5 1704.1L309.2 1738.5L343.6 1769.2L381.2 1795.9L421.6 1818.2L464.2 1835.9L508.5 1848.6L554 1856.4L600 1859L646 1856.4L691.5 1848.6L735.8 1835.9L778.4 1818.2L818.8 1795.9L856.4 1769.2L890.8 1738.5L921.5 1704.1L948.2 1666.5L970.5 1626.1L988.2 1583.5L1000.9 1539.2L1008.7 1493.8Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:600px 1447.7px" d="M1011.2 1447.7L1008.7 1401.7L1000.9 1356.2L988.2 1311.9L970.5 1269.3L948.2 1228.9L921.5 1191.3L890.8 1156.9L856.4 1126.2L818.8 1099.5L778.4 1077.2L735.8 1059.5L691.5 1046.8L646 1039.1L600 1036.5L554 1039.1L508.5 1046.8L464.2 1059.5L421.6 1077.2L381.2 1099.5L343.6 1126.2L309.2 1156.9L278.5 1191.3L251.8 1228.9L229.5 1269.3L211.8 1311.9L199.1 1356.2L191.3 1401.7L188.8 1447.7L191.3 1493.8L199.1 1539.2L211.8 1583.5L229.5 1626.1L251.8 1666.5L278.5 1704.1L309.2 1738.5L343.6 1769.2L381.2 1795.9L421.6 1818.2L464.2 1835.9L508.5 1848.6L554 1856.4L600 1859L646 1856.4L691.5 1848.6L735.8 1835.9L778.4 1818.2L818.8 1795.9L856.4 1769.2L890.8 1738.5L921.5 1704.1L948.2 1666.5L970.5 1626.1L988.2 1583.5L1000.9 1539.2L1008.7 1493.8Z"/>
-      <path class="zone__mark" d="M368.7 1477.3L831.3 1477.3L831.3 1418.2L368.7 1418.2Z"/>
-      </g>
-      <g class="zone" data-band="infrared">
-      <path class="zone__wave" style="--i:0;transform-origin:567px 162.6px" d="M952.5 162.6L950.1 119.4L942.8 76.8L930.9 35.2L914.3 -4.7L893.4 -42.6L868.4 -77.8L839.6 -110L807.4 -138.9L772.1 -163.9L734.3 -184.8L694.3 -201.3L652.8 -213.3L610.1 -220.5L567 -223L523.8 -220.5L481.2 -213.3L439.6 -201.3L399.7 -184.8L361.9 -163.9L326.6 -138.9L294.4 -110L265.5 -77.8L240.5 -42.6L219.6 -4.7L203.1 35.2L191.1 76.8L183.9 119.4L181.4 162.6L183.9 205.7L191.1 248.4L203.1 289.9L219.6 329.9L240.5 367.7L265.5 403L294.4 435.2L326.6 464L361.9 489L399.7 509.9L439.6 526.5L481.2 538.4L523.8 545.7L567 548.1L610.1 545.7L652.8 538.4L694.3 526.5L734.3 509.9L772.1 489L807.4 464L839.6 435.2L868.4 403L893.4 367.7L914.3 329.9L930.9 289.9L942.8 248.4L950.1 205.7Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:567px 162.6px" d="M952.5 162.6L950.1 119.4L942.8 76.8L930.9 35.2L914.3 -4.7L893.4 -42.6L868.4 -77.8L839.6 -110L807.4 -138.9L772.1 -163.9L734.3 -184.8L694.3 -201.3L652.8 -213.3L610.1 -220.5L567 -223L523.8 -220.5L481.2 -213.3L439.6 -201.3L399.7 -184.8L361.9 -163.9L326.6 -138.9L294.4 -110L265.5 -77.8L240.5 -42.6L219.6 -4.7L203.1 35.2L191.1 76.8L183.9 119.4L181.4 162.6L183.9 205.7L191.1 248.4L203.1 289.9L219.6 329.9L240.5 367.7L265.5 403L294.4 435.2L326.6 464L361.9 489L399.7 509.9L439.6 526.5L481.2 538.4L523.8 545.7L567 548.1L610.1 545.7L652.8 538.4L694.3 526.5L734.3 509.9L772.1 489L807.4 464L839.6 435.2L868.4 403L893.4 367.7L914.3 329.9L930.9 289.9L942.8 248.4L950.1 205.7Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:567px 162.6px" d="M952.5 162.6L950.1 119.4L942.8 76.8L930.9 35.2L914.3 -4.7L893.4 -42.6L868.4 -77.8L839.6 -110L807.4 -138.9L772.1 -163.9L734.3 -184.8L694.3 -201.3L652.8 -213.3L610.1 -220.5L567 -223L523.8 -220.5L481.2 -213.3L439.6 -201.3L399.7 -184.8L361.9 -163.9L326.6 -138.9L294.4 -110L265.5 -77.8L240.5 -42.6L219.6 -4.7L203.1 35.2L191.1 76.8L183.9 119.4L181.4 162.6L183.9 205.7L191.1 248.4L203.1 289.9L219.6 329.9L240.5 367.7L265.5 403L294.4 435.2L326.6 464L361.9 489L399.7 509.9L439.6 526.5L481.2 538.4L523.8 545.7L567 548.1L610.1 545.7L652.8 538.4L694.3 526.5L734.3 509.9L772.1 489L807.4 464L839.6 435.2L868.4 403L893.4 367.7L914.3 329.9L930.9 289.9L942.8 248.4L950.1 205.7Z"/>
-      <path class="zone__mark" d="M601.7 180.6L600.5 171.6L597 163.2L591.5 156L584.3 150.5L576 147L567 145.9L558 147L549.6 150.5L542.4 156L536.9 163.2L533.5 171.6L532.3 180.6L533.5 189.5L536.9 197.9L542.4 205.1L549.6 210.6L558 214.1L567 215.3L576 214.1L584.3 210.6L591.5 205.1L597 197.9L600.5 189.5Z"/>
-      <path class="zone__mark" d="M769.1 180.6L767.9 171.6L764.5 163.2L759 156L751.8 150.5L743.4 147L734.4 145.9L725.4 147L717.1 150.5L709.9 156L704.4 163.2L700.9 171.6L699.7 180.6L700.9 189.5L704.4 197.9L709.9 205.1L717.1 210.6L725.4 214.1L734.4 215.3L743.4 214.1L751.8 210.6L759 205.1L764.5 197.9L767.9 189.5Z"/>
-      </g>
-      <g class="zone" data-band="ble">
-      <path class="zone__wave" style="--i:0;transform-origin:188.8px 779.4px" d="M574.3 779.4L571.9 736.3L564.6 693.6L552.7 652.1L536.1 612.2L515.2 574.3L490.2 539.1L461.4 506.8L429.1 478L393.9 453L356 432.1L316.1 415.5L274.5 403.6L231.9 396.3L188.8 393.9L145.6 396.3L103 403.6L61.4 415.5L21.5 432.1L-16.4 453L-51.6 478L-83.9 506.8L-112.7 539.1L-137.7 574.3L-158.6 612.2L-175.2 652.1L-187.1 693.6L-194.4 736.3L-196.8 779.4L-194.4 822.6L-187.1 865.2L-175.2 906.8L-158.6 946.7L-137.7 984.6L-112.7 1019.8L-83.9 1052.1L-51.6 1080.9L-16.4 1105.9L21.5 1126.8L61.4 1143.3L103 1155.3L145.6 1162.6L188.8 1165L231.9 1162.6L274.5 1155.3L316.1 1143.3L356 1126.8L393.9 1105.9L429.1 1080.9L461.4 1052.1L490.2 1019.8L515.2 984.6L536.1 946.7L552.7 906.8L564.6 865.2L571.9 822.6Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:188.8px 779.4px" d="M574.3 779.4L571.9 736.3L564.6 693.6L552.7 652.1L536.1 612.2L515.2 574.3L490.2 539.1L461.4 506.8L429.1 478L393.9 453L356 432.1L316.1 415.5L274.5 403.6L231.9 396.3L188.8 393.9L145.6 396.3L103 403.6L61.4 415.5L21.5 432.1L-16.4 453L-51.6 478L-83.9 506.8L-112.7 539.1L-137.7 574.3L-158.6 612.2L-175.2 652.1L-187.1 693.6L-194.4 736.3L-196.8 779.4L-194.4 822.6L-187.1 865.2L-175.2 906.8L-158.6 946.7L-137.7 984.6L-112.7 1019.8L-83.9 1052.1L-51.6 1080.9L-16.4 1105.9L21.5 1126.8L61.4 1143.3L103 1155.3L145.6 1162.6L188.8 1165L231.9 1162.6L274.5 1155.3L316.1 1143.3L356 1126.8L393.9 1105.9L429.1 1080.9L461.4 1052.1L490.2 1019.8L515.2 984.6L536.1 946.7L552.7 906.8L564.6 865.2L571.9 822.6Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:188.8px 779.4px" d="M574.3 779.4L571.9 736.3L564.6 693.6L552.7 652.1L536.1 612.2L515.2 574.3L490.2 539.1L461.4 506.8L429.1 478L393.9 453L356 432.1L316.1 415.5L274.5 403.6L231.9 396.3L188.8 393.9L145.6 396.3L103 403.6L61.4 415.5L21.5 432.1L-16.4 453L-51.6 478L-83.9 506.8L-112.7 539.1L-137.7 574.3L-158.6 612.2L-175.2 652.1L-187.1 693.6L-194.4 736.3L-196.8 779.4L-194.4 822.6L-187.1 865.2L-175.2 906.8L-158.6 946.7L-137.7 984.6L-112.7 1019.8L-83.9 1052.1L-51.6 1080.9L-16.4 1105.9L21.5 1126.8L61.4 1143.3L103 1155.3L145.6 1162.6L188.8 1165L231.9 1162.6L274.5 1155.3L316.1 1143.3L356 1126.8L393.9 1105.9L429.1 1080.9L461.4 1052.1L490.2 1019.8L515.2 984.6L536.1 946.7L552.7 906.8L564.6 865.2L571.9 822.6Z"/>
-      <path class="zone__wave" style="--i:0;transform-origin:1012.5px 779.4px" d="M1398.1 779.4L1395.6 736.3L1388.4 693.6L1376.4 652.1L1359.9 612.2L1339 574.3L1314 539.1L1285.2 506.8L1252.9 478L1217.7 453L1179.8 432.1L1139.9 415.5L1098.3 403.6L1055.7 396.3L1012.5 393.9L969.4 396.3L926.7 403.6L885.2 415.5L845.3 432.1L807.4 453L772.1 478L739.9 506.8L711.1 539.1L686.1 574.3L665.2 612.2L648.6 652.1L636.7 693.6L629.4 736.3L627 779.4L629.4 822.6L636.7 865.2L648.6 906.8L665.2 946.7L686.1 984.6L711.1 1019.8L739.9 1052.1L772.1 1080.9L807.4 1105.9L845.3 1126.8L885.2 1143.3L926.7 1155.3L969.4 1162.6L1012.5 1165L1055.7 1162.6L1098.3 1155.3L1139.9 1143.3L1179.8 1126.8L1217.7 1105.9L1252.9 1080.9L1285.2 1052.1L1314 1019.8L1339 984.6L1359.9 946.7L1376.4 906.8L1388.4 865.2L1395.6 822.6Z"/>
-      <path class="zone__wave" style="--i:1;transform-origin:1012.5px 779.4px" d="M1398.1 779.4L1395.6 736.3L1388.4 693.6L1376.4 652.1L1359.9 612.2L1339 574.3L1314 539.1L1285.2 506.8L1252.9 478L1217.7 453L1179.8 432.1L1139.9 415.5L1098.3 403.6L1055.7 396.3L1012.5 393.9L969.4 396.3L926.7 403.6L885.2 415.5L845.3 432.1L807.4 453L772.1 478L739.9 506.8L711.1 539.1L686.1 574.3L665.2 612.2L648.6 652.1L636.7 693.6L629.4 736.3L627 779.4L629.4 822.6L636.7 865.2L648.6 906.8L665.2 946.7L686.1 984.6L711.1 1019.8L739.9 1052.1L772.1 1080.9L807.4 1105.9L845.3 1126.8L885.2 1143.3L926.7 1155.3L969.4 1162.6L1012.5 1165L1055.7 1162.6L1098.3 1155.3L1139.9 1143.3L1179.8 1126.8L1217.7 1105.9L1252.9 1080.9L1285.2 1052.1L1314 1019.8L1339 984.6L1359.9 946.7L1376.4 906.8L1388.4 865.2L1395.6 822.6Z"/>
-      <path class="zone__wave" style="--i:2;transform-origin:1012.5px 779.4px" d="M1398.1 779.4L1395.6 736.3L1388.4 693.6L1376.4 652.1L1359.9 612.2L1339 574.3L1314 539.1L1285.2 506.8L1252.9 478L1217.7 453L1179.8 432.1L1139.9 415.5L1098.3 403.6L1055.7 396.3L1012.5 393.9L969.4 396.3L926.7 403.6L885.2 415.5L845.3 432.1L807.4 453L772.1 478L739.9 506.8L711.1 539.1L686.1 574.3L665.2 612.2L648.6 652.1L636.7 693.6L629.4 736.3L627 779.4L629.4 822.6L636.7 865.2L648.6 906.8L665.2 946.7L686.1 984.6L711.1 1019.8L739.9 1052.1L772.1 1080.9L807.4 1105.9L845.3 1126.8L885.2 1143.3L926.7 1155.3L969.4 1162.6L1012.5 1165L1055.7 1162.6L1098.3 1155.3L1139.9 1143.3L1179.8 1126.8L1217.7 1105.9L1252.9 1080.9L1285.2 1052.1L1314 1019.8L1339 984.6L1359.9 946.7L1376.4 906.8L1388.4 865.2L1395.6 822.6Z"/>
-      <path class="zone__mark" d="M154.7 880.3L224.1 880.3L224.1 678.6L154.7 678.6Z"/>
-      <path class="zone__mark" d="M977.8 866.8L1047.2 866.8L1047.2 692L977.8 692Z"/>
-      </g>
-      </svg>
-      <!-- /gen:top-layers -->
-  </div>
-</section>
-
-<section class="rd-band" id="apps" aria-labelledby="apps-title">
-  <div class="rd-band__head">
-    <span class="rd-label rd-muted" data-reveal="fade">Applications</span>
-    <h2 class="rd-title" id="apps-title" data-reveal>What it does today.</h2>
-    <p class="rd-lead" data-reveal>Seven apps run in the firmware. Saved files use Flipper's formats and folders, so a card moves between the two.</p>
-  </div>
-  <span class="rd-section-label" data-reveal="fade">Firmware 0.1.0 · 07 apps</span>
-  <div class="scale">
-    <figure class="rd-plate scale__plate" data-draw id="scale">
-      <!-- gen:bands -->
-      <svg class="rd-draw" viewBox="0 0 456 500" role="img" aria-labelledby="bands-title">
-      <title id="bands-title">A frequency scale from 100 kilohertz up to light. Marked on it: 125 kilohertz, 13.56 megahertz, 433, 868 and 915 megahertz, 2.4 gigahertz, and far above a break, infrared at 940 nanometres.</title>
-      <g class="lyr lyr--1">
-      <path d="M132 452V112"/>
-      <path d="M126 104l12 -5M126 98l12 -5"/>
-      <path d="M132 92V34"/>
-      <path d="M120 452H132"/>
-      <text x="112" y="456" text-anchor="end">100 kHz</text>
-      <path class="is-2" d="M127 431.5H132M127 419.6H132M127 411.1H132M124 404.5H132M127 399.1H132M127 394.5H132M127 390.6H132M127 387.1H132"/>
-      <path d="M120 384H132"/>
-      <text x="112" y="388" text-anchor="end">1 MHz</text>
-      <path class="is-2" d="M127 363.5H132M127 351.6H132M127 343.1H132M124 336.5H132M127 331.1H132M127 326.5H132M127 322.6H132M127 319.1H132"/>
-      <path d="M120 316H132"/>
-      <text x="112" y="320" text-anchor="end">10 MHz</text>
-      <path class="is-2" d="M127 295.5H132M127 283.6H132M127 275.1H132M124 268.5H132M127 263.1H132M127 258.5H132M127 254.6H132M127 251.1H132"/>
-      <path d="M120 248H132"/>
-      <text x="112" y="252" text-anchor="end">100 MHz</text>
-      <path class="is-2" d="M127 227.5H132M127 215.6H132M127 207.1H132M124 200.5H132M127 195.1H132M127 190.5H132M127 186.6H132M127 183.1H132"/>
-      <path d="M120 180H132"/>
-      <text x="112" y="184" text-anchor="end">1 GHz</text>
-      <path class="is-2" d="M127 159.5H132M127 147.6H132M127 139.1H132M124 132.5H132M127 127.1H132M127 122.5H132M127 118.6H132M127 115.1H132"/>
-      <path d="M120 112H132"/>
-      <text x="112" y="116" text-anchor="end">10 GHz</text>
-      <text x="112" y="50" text-anchor="end">Light</text>
-      </g>
-      <g class="lyr lyr--2" data-part="rfid"><path d="M132 445.4H146"/><path class="is-2" d="M146 445.4H166"/><text class="is-name" x="174" y="443.4">RFID</text><text x="174" y="457.4">125 kHz</text><g transform="translate(396 445.4)"><circle r="15"/><circle class="is-2" r="11.5"/><circle r="8"/><circle class="is-2" r="4.5"/></g></g>
-      <g class="lyr lyr--2" data-part="nfc"><path d="M132 307H146"/><path class="is-2" d="M146 307H166"/><text class="is-name" x="174" y="305">NFC</text><text x="174" y="319">13.56 MHz</text><g transform="translate(396 307)"><path d="M-15 15V-15H15V15H-10V-10H10V10H-5V-5H5V5H0"/></g></g>
-      <g class="lyr lyr--2" data-part="subghz"><path d="M132 204.7H140V182.6H132"/><path class="is-2" d="M140 193.6H166"/><text class="is-name" x="174" y="191.6">Sub-GHz</text><text x="174" y="205.6">433 / 868 / 915 MHz</text><g transform="translate(396 193.6)"><path d="M-17 6V-2a3.4 5 0 0 1 6.8 0a3.4 5 0 0 1 6.8 0a3.4 5 0 0 1 6.8 0a3.4 5 0 0 1 6.8 0a3.4 5 0 0 1 6.8 0"/><path class="is-2" d="M-17 6H17"/></g></g>
-      <g class="lyr lyr--2" data-part="zigbee"><path d="M132 154.1H146"/><path class="is-2" d="M146 154.1H166"/><text class="is-name" x="174" y="152.1">Bluetooth LE / Zigbee</text><text x="174" y="166.1">2.4 GHz</text><g transform="translate(396 154.1)"><path d="M-16 8V-6h6v8h6v-8h6v8h6v-8h6v14"/><path class="is-2" d="M-16 8H18"/></g></g>
-      <g class="lyr lyr--2" data-part="infrared"><path d="M132 46H146"/><path class="is-2" d="M146 46H166"/><text class="is-name" x="174" y="44">Infrared</text><text x="174" y="58">940 nm</text><g transform="translate(396 46)"><path d="M-5 8V0a5 5 0 0 1 10 0V8Z"/><path class="is-2" d="M-8 -9a11 11 0 0 1 16 0M-12 -14a17 17 0 0 1 24 0"/></g></g>
-      </svg>
-      <!-- /gen:bands -->
-      <figcaption class="rd-plate__cap"><span>Fig. 01 · The bands on one scale</span><b>125 kHz to light</b></figcaption>
-    </figure>
-    <ol class="facts scale__rows" id="app-rows">
-      <li class="fact" data-part="subghz" data-reveal><span class="rd-index-row__num">01</span><h3 class="rd-row-text">Sub-GHz</h3><p>Reads fixed-code remote keys, saves them and sends them again. Measures signal strength.</p></li>
-      <li class="fact" data-part="nfc" data-reveal><span class="rd-index-row__num">02</span><h3 class="rd-row-text">NFC</h3><p>Reads the identity of an ISO 14443-A card: UID, ATQA and SAK.</p></li>
-      <li class="fact" data-part="rfid" data-reveal><span class="rd-index-row__num">03</span><h3 class="rd-row-text">125 kHz RFID</h3><p>Reads EM4100 tags and keeps them as files.</p></li>
-      <li class="fact" data-part="infrared" data-reveal><span class="rd-index-row__num">04</span><h3 class="rd-row-text">Infrared</h3><p>Learns a remote, saves it and sends it. NEC, NECext and Samsung32 are decoded; other signals are kept and sent raw.</p></li>
-      <li class="fact" data-reveal><span class="rd-index-row__num">05</span><h3 class="rd-row-text">iButton</h3><p>Reads the ROM of a 1-Wire key.</p></li>
-      <li class="fact" data-part="zigbee" data-reveal><span class="rd-index-row__num">06</span><h3 class="rd-row-text">Zigbee / Thread</h3><p>Lists the networks that answer and measures channel energy, through the board's second radio.</p></li>
-      <li class="fact" data-reveal><span class="rd-index-row__num">07</span><h3 class="rd-row-text">Files</h3><p>Browses the microSD card.</p></li>
-    </ol>
-  </div>
-  <p class="rd-label band__note" data-reveal="fade">This is what the firmware does today. <a href="#status">Where it stands and what it leaves out</a></p>
-</section>
-
 <section class="rd-band" id="wingman" aria-labelledby="wingman-title">
   <div class="rd-band__head">
     <span class="rd-label rd-muted" data-reveal="fade">Wingman</span>
-    <h2 class="rd-title" id="wingman-title" data-reveal>Give it an order.</h2>
-    <p class="rd-lead" data-reveal>Wingman is an assistant that runs on the phone itself. Give it an order in plain language and it works Fox One through the same screens you would, one step at a time, and shows each step.</p>
+    <h2 class="mega" id="wingman-title" data-reveal>Just say it.</h2>
+    <p class="rd-lead" data-reveal>Wingman is an assistant that lives on your phone, not in a cloud. Give it an order in plain words. It works Fox One through the same screens you would, and shows you every step.</p>
   </div>
   <span class="rd-section-label" data-reveal="fade">An order, as the app shows it</span>
   <ol class="facts order" id="order">
@@ -357,9 +251,25 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   <p class="rd-label band__note" data-reveal="fade">The model is Gemma 4, E2B (2.6 GB) or E4B (3.7 GB), downloaded to the phone once. The order above is an example, with the screens of the demo device.</p>
 </section>
 
+<section class="compare" id="compare" aria-labelledby="compare-title">
+  <div class="upgrade__head"><h2 class="mega" id="compare-title" data-reveal>Standing on<br>a dolphin.</h2><p class="rd-lead" data-reveal>Fox One's firmware follows the architecture of Flipper Zero's, the tool that made radio fun. Here is what we moved forward, and what it still does better.</p></div>
+  <table class="versus">
+    <thead><tr><td></td><th scope="col">Fox One</th><th scope="col">Flipper Zero</th></tr></thead>
+    <tbody><tr class="versus__part"><th colspan="3" scope="rowgroup">What we moved forward</th></tr><tr class="is-ours" data-reveal="fade"><th scope="row">Screen</th><td>Your phone. 6.3 inches, 2622 × 1206 on an iPhone 17</td><td>1.4 inches, 128 × 64, monochrome</td></tr><tr class="is-ours" data-reveal="fade"><th scope="row">Input</th><td>Touch, and your phone's keyboard</td><td>Five-button pad and a back button</td></tr><tr class="is-ours" data-reveal="fade"><th scope="row">Sub-GHz radios</th><td>Two CC1101, one for 433 and one for 868 / 915 MHz</td><td>One CC1101</td></tr><tr class="is-ours" data-reveal="fade"><th scope="row">Zigbee and Thread</th><td>An app that lists networks, on a chip of its own</td><td>802.15.4 in the radio chip</td></tr><tr class="is-ours" data-reveal="fade"><th scope="row">Assistant</th><td>Wingman, on your phone</td><td>Not listed</td></tr><tr class="is-ours" data-reveal="fade"><th scope="row">Depth</th><td>17.8 mm</td><td>25 mm</td></tr></tbody>
+    <tbody><tr class="versus__part"><th colspan="3" scope="rowgroup">Where Flipper Zero leads</th></tr><tr class="is-theirs" data-reveal="fade"><th scope="row">Works on its own</th><td>No. It needs the phone</td><td>Yes</td></tr><tr class="is-theirs" data-reveal="fade"><th scope="row">Emulating cards</th><td>iButton only</td><td>NFC, RFID and iButton</td></tr><tr class="is-theirs" data-reveal="fade"><th scope="row">GPIO pins</th><td>None</td><td>13</td></tr><tr class="is-theirs" data-reveal="fade"><th scope="row">Battery life</th><td>Not measured yet</td><td>Up to 28 days</td></tr><tr class="is-theirs" data-reveal="fade"><th scope="row">Can you buy it</th><td>Not yet. It is a prototype</td><td>Yes, today</td></tr></tbody>
+  </table>
+  <p class="foot-note">Flipper Zero's figures are from <a href="https://flipper.net/pages/flipper-zero">its product page</a>, December 2026. Fox One's are from its board, case and firmware; they have not been measured on a finished device.</p>
+</section>
+
+<section class="new" id="new" aria-labelledby="new-title">
+  <div class="upgrade__head"><h2 class="mega" id="new-title" data-reveal>It keeps<br>getting better.</h2><p class="rd-lead" data-reveal>New in the firmware, December 2026. Tested on simulated hardware, waiting for its first board.</p></div>
+  <ul class="new__grid"><li data-reveal><h3 class="rd-title">Keyboard and mouse</h3><p>Plug Fox One into a computer and an app can type, click and press play.</p></li><li data-reveal><h3 class="rd-title">A second Bluetooth link</h3><p>Be a wireless keyboard for a laptop while the phone stays linked.</p></li><li data-reveal><h3 class="rd-title">Write RFID tags</h3><p>Put a saved EM4100 tag on a blank T5577, then read it back to check.</p></li><li data-reveal><h3 class="rd-title">Copy iButton keys</h3><p>Save a DS1990, write it to a blank, or let Fox One stand in for it.</p></li><li data-reveal><h3 class="rd-title">Flipper's own functions</h3><p>Radio, NFC, USB and Bluetooth calls carry Flipper's names, so its apps are easier to bring over.</p></li><li data-reveal><h3 class="rd-title">Updates from the browser</h3><p>Plug in, open a page, press Install. Your pairing stays.</p></li></ul>
+  <div class="actions" data-reveal><a class="rd-button" href="install/">Open the installer</a></div>
+</section>
+
 <section class="feature apart" id="hardware" aria-labelledby="hardware-title">
   <div class="feature__text">
-    <h2 class="rd-display" id="hardware-title" data-reveal>Five layers.</h2>
+    <h2 class="rd-display" id="hardware-title" data-reveal>Nothing<br>to hide.</h2>
     <div data-reveal>
       <p>A printed shell with the face on it, the board, a cell, a back plate and a steel ring. Four screws go through the plate into the shell.</p>
       <ol class="parts" id="parts">
@@ -387,23 +297,6 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     <span class="apart__call" data-part="ring" aria-hidden="true" style="--x:57.981;--y:69.801;--dx:0;--dy:23.433"><b>05</b> Ring and screws</span>
     </div>
       <!-- /gen:apart -->
-</section>
-
-<section class="feature back" id="back" aria-labelledby="back-title">
-  <div class="feature__text">
-    <div>
-      <h2 class="rd-display" id="back-title" data-reveal>On the back of the phone.</h2>
-      <p data-reveal>A steel ring in the back plate holds Fox One to a MagSafe phone or case. Both top corners are cut away, so it sits beside the camera and clear of it.</p>
-    </div>
-    <span class="rd-label rd-muted" data-reveal="fade">74.8 × 106.8 × 17.8 mm. The cut-outs are a few numbers in the model, to change for another phone</span>
-  </div>
-  <div class="shot" id="back-shot">
-    <picture>
-      <source type="image/avif" srcset="img/back-800.avif 800w, img/back-1200.avif 1200w, img/back-1600.avif 1600w" sizes="(max-width: 719px) 100vw, 60vw">
-      <source type="image/webp" srcset="img/back-800.webp 800w, img/back-1200.webp 1200w, img/back-1600.webp 1600w" sizes="(max-width: 719px) 100vw, 60vw">
-      <img src="img/back-1200.webp" width="1600" height="1200" alt="Fox One face down: a flat black back plate with a bright steel ring set flush into it near the top, four screws at its corners, and the two corners cut away either side of the nose." loading="lazy" decoding="async">
-    </picture>
-  </div>
 </section>
 
 <section class="rd-band band--paper" id="spec" data-theme="paper" aria-labelledby="spec-title">
@@ -437,13 +330,15 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 <section class="rd-band" id="status" aria-labelledby="status-title">
   <div class="rd-band__head">
     <span class="rd-label rd-muted" data-reveal="fade">Status</span>
-    <h2 class="rd-title" id="status-title" data-reveal>Bring-up is next.</h2>
+    <h2 class="rd-title" id="status-title" data-reveal>Where it stands.</h2>
     <p class="rd-lead" data-reveal>The firmware compiles for the board and passes its tests on a PC with simulated hardware. Nothing has run on the board itself yet, so expect timing and levels to change. The app runs today against a demo device built into it.</p>
   </div>
   <span class="rd-section-label" data-reveal="fade">What it leaves out</span>
   <ul class="facts facts--plain">
     <li class="fact" data-reveal><h3 class="rd-row-text">Sub-GHz</h3><p>One protocol and on/off keying. No rolling codes, FSK or raw recordings.</p></li>
-    <li class="fact" data-reveal><h3 class="rd-row-text">Tags and cards</h3><p>Read, not emulated or written. NFC stops at the card's identity.</p></li>
+    <li class="fact" data-reveal><h3 class="rd-row-text">NFC</h3><p>The app stops at the card's identity. It does not read, write or emulate what a card holds.</p></li>
+    <li class="fact" data-reveal><h3 class="rd-row-text">125 kHz RFID</h3><p>One tag family, EM4100. Tags are read and written, not emulated.</p></li>
+    <li class="fact" data-reveal><h3 class="rd-row-text">iButton</h3><p>DS1990 keys and compatibles. No memory keys, Cyfral or Metakom.</p></li>
     <li class="fact" data-reveal><h3 class="rd-row-text">Zigbee and Thread</h3><p>Observed, not joined or decoded.</p></li>
     <li class="fact" data-reveal><h3 class="rd-row-text">Sending</h3><p>Limited to 304.10 to 321.95, 433.05 to 434.79, 868.00 to 868.60 and 902 to 928 MHz. Which of those you may use depends on where you are.</p></li>
   </ul>
@@ -462,6 +357,12 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     <li data-reveal><a class="rd-index-row" href="https://github.com/juano2310/fox_one/tree/main/hardware/case"><span class="rd-index-row__num">04</span><span class="rd-index-row__main"><span class="rd-index-row__title">Case</span><span class="rd-index-row__detail">STL, STEP and the artwork of the face</span></span><span class="rd-index-row__arrow" aria-hidden="true">→</span></a></li>
   </ol>
   <div class="actions" data-reveal><a class="rd-button rd-button--filled" href="https://github.com/juano2310/fox_one">Open the repository</a><a class="rd-button" href="install/">Install the firmware</a></div>
+</section>
+
+<section class="final" aria-labelledby="final-title">
+  <picture><source type="image/avif" srcset="img/pair-840.avif 840w, img/pair-1680.avif 1680w" sizes="100vw"><img src="img/pair-840.webp" srcset="img/pair-840.webp 840w, img/pair-1680.webp 1680w" sizes="100vw" width="1680" height="1050" alt="Fox One held to the back of a pale phone, its status light green." loading="lazy" decoding="async"></picture>
+  <div class="final__words"><h2 class="mega" id="final-title" data-reveal>Follow<br>the fox.</h2><p class="rd-lead" data-reveal>Fox One is being built in the open. Star the repository to see the first one switched on.</p>
+  <div class="hero__actions" data-reveal><a class="rd-button rd-button--filled" href="https://github.com/juano2310/fox_one">Star it on GitHub</a><a class="rd-button" href="#top">Watch it again</a></div></div>
 </section>
 
 <section class="rd-band" id="studio" aria-labelledby="studio-title">
@@ -489,9 +390,12 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   </div>
   <ul class="rd-footer__col" data-reveal="fade">
     <li class="rd-label">On this page</li>
-    <li><a href="#demo">Demo</a></li>
+    <li><a href="#screen">Screen</a></li>
     <li><a href="#bands">Bands</a></li>
+    <li><a href="#demo">Demo</a></li>
     <li><a href="#wingman">Wingman</a></li>
+    <li><a href="#compare">Compare</a></li>
+    <li><a href="#new">New</a></li>
     <li><a href="#hardware">Hardware</a></li>
     <li><a href="#status">Status</a></li>
   </ul>
@@ -510,7 +414,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     <li><a href="https://juano2310.github.io/tap_deck/">Tap Deck</a></li>
     <li><a href="https://juano2310.github.io/Open_Clock/">Open Clock</a></li>
   </ul>
-  <p class="rd-label rd-footer__legal" data-reveal="fade">Use Fox One on equipment you own or are allowed to test. Radio rules differ from place to place. Fox One is an independent project, not affiliated with Flipper Devices. Flipper Zero is a trademark of Flipper Devices Inc.</p>
+  <p class="rd-label rd-footer__legal" data-reveal="fade">Use Fox One on equipment you own or are allowed to test. Radio rules differ from place to place. Fox One is an independent project, not affiliated with Flipper Devices. Flipper Zero is a trademark of Flipper Devices Inc. iPhone and MagSafe are trademarks of Apple Inc.</p>
 </footer>
 </body>
 </html>

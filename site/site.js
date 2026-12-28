@@ -22,7 +22,7 @@
       for (const [id, a] of links) id === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
     }, { rootMargin: '-45% 0px -50% 0px' });
     // a nav entry covers its own section and the ones that belong to it
-    const under = { apps: 'bands', back: 'hardware', spec: 'hardware', source: 'status' };
+    const under = { wingman: 'demo', spec: 'hardware', status: 'hardware' };
     for (const s of $$('main section[id]')) { if (under[s.id]) s.dataset.nav = under[s.id]; if (links.has(s.dataset.nav || s.id)) spy.observe(s); }
   }
 
@@ -56,105 +56,221 @@
     return { show: (band) => { for (const z of all) z.classList.toggle('is-on', z.dataset.band === band); } };
   };
 
-  // ---- Hero: Fox One links to a phone, then works through its five bands. It plays like a muted video and
-  //      rests when out of sight.
-  const heroHost = $('#hero-shot');
-  if (heroHost && $('.zone', heroHost)) {
-    const lamp = lights(heroHost), bands = zones(heroHost);
-    const caption = $('#hero-state');
-    let visible = true, wake = null;
-    const awake = () => visible && !document.hidden;
-    const gate = () => (awake() ? Promise.resolve() : new Promise((done) => { wake = done; }));
-    const stir = () => { if (awake() && wake) { const w = wake; wake = null; w(); } };
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; stir(); }).observe(heroHost);
-    document.addEventListener('visibilitychange', stir);
-    const pause = async (ms) => { await wait(ms); await gate(); };
-    const say = (state, text) => { if (!caption) return; caption.dataset.state = state; caption.textContent = text; };
-    const tour = [
-      ['subghz', 'Sub-GHz · Reading at 433.92 MHz', 'Sub-GHz · Key read'],
-      ['nfc', 'NFC · Waiting for a card', 'NFC · Card read'],
-      ['rfid', '125 kHz · Waiting for a tag', '125 kHz · Tag read'],
-      ['infrared', 'Infrared · Learning a remote', 'Infrared · Signal learned'],
-      ['ble', '2.4 GHz · Measuring the channels', '2.4 GHz · Channels measured'],
-    ];
-    const play = async () => {
-      await decoded(heroHost);
-      if (!moving()) {                                    // no motion: one telling moment, standing still
-        bands.show('nfc');
-        lamp.set('status', true);
-        say('led', 'NFC · Card read');
-        return;
-      }
-      bands.show(null);
-      say('off', 'Off');
-      await pause(900);
-      say('work', 'Starting');
-      await pause(1100);
-      say('ok', 'Linked to a phone');
-      await pause(1500);
-      while (moving()) {
-        for (const [band, working, done] of tour) {
-          bands.show(band);
-          say('work', working);
-          await pause(2900);
-          if (!moving()) return;
-          say('led', done);
-          await lamp.success();
-          await pause(1300);
-          bands.show(null);
-          await pause(520);
-          if (!moving()) return;
+  // ---- The film: how far the reader has scrolled is how far it has run. The frames arrive coarse first, so it
+  //      can be scrubbed at once; the nearest one that is here is drawn. The phone's screen is live, laid on the
+  //      four corners the renderer wrote down for each frame.
+  const film = $('#film');
+  if (film && moving()) {
+    const view = $('#film-view'), canvas = $('#film-canvas'), screen = $('#film-screen'), hint = $('#film-hint');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const caps = $$('.film__cap', film).map((n) => ({ n, from: +n.dataset.from, to: +n.dataset.to }));
+    const small = innerWidth < 900, dir = `img/film/${small ? 840 : 1680}/`;
+    if (small) { canvas.width = 840; canvas.height = 525; }
+    let info = null, frames = [], at = 0, shown = -1, raf = 0, box = null;
+    const want = () => { const r = film.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
+    const measure = () => { box = { w: view.offsetWidth, h: view.offsetHeight }; shown = -1; run(); };
+
+    // The matrix that lays a w by h box on four points (upper left, then clockwise)
+    const lay = (w, h, q) => {
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = q;
+      const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+      const d = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / d, k = (dx1 * sy - sx * dy1) / d;
+      const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, e = y1 - y0 + g * y1, f = y3 - y0 + k * y3;
+      return `matrix3d(${[a / w, e / w, 0, g / w, b / h, f / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map((v) => +v.toFixed(8)).join()})`;
+    };
+    const draw = () => {
+      const last = info.n - 1, exact = at * last;
+      let i = Math.round(exact);
+      for (let d = 0; d <= last && !(frames[i] && frames[i].ok); d++) i = [Math.round(exact) - d, Math.round(exact) + d].find((k) => frames[k] && frames[k].ok) ?? i;
+      if (!(frames[i] && frames[i].ok) || i === shown) return;
+      shown = i;
+      ctx.drawImage(frames[i], 0, 0, canvas.width, canvas.height);
+      view.classList.add('is-live');
+      const q = info.quads[i], faces = q[8] > 0.04 && i / last > info.snap;
+      screen.style.visibility = faces ? 'visible' : 'hidden';
+      if (faces) screen.style.transform = lay(360, 777, q.slice(0, 8).map((v, k) => v * (k % 2 ? box.h : box.w)));
+    };
+    const say = () => {
+      for (const c of caps) { c.n.classList.toggle('is-on', at >= c.from && at < c.to); c.n.classList.toggle('is-past', at >= c.to); }
+      hint.style.opacity = at < 0.02 ? 1 : 0;
+      show.live(at > 0.72);
+    };
+    const step = () => {
+      raf = 0;
+      const to = want();
+      at += (to - at) * 0.16;
+      if (Math.abs(to - at) < 0.0004) at = to;
+      if (info) draw();
+      say();
+      if (at !== to) run();
+    };
+    const run = () => { if (!raf) raf = requestAnimationFrame(step); };
+
+    // What the phone shows: the app opens NFC, waits for a card and reads it
+    const row = (n, t, hit) => `<div class="rd-index-row${hit ? ' hit' : ''}"><span class="rd-index-row__num">0${n}</span><span class="rd-index-row__main"><span class="rd-index-row__title">${t}</span></span><span class="rd-index-row__arrow">\u2192</span></div>`;
+    const bar = '<div class="rd-topbar"><span class="rd-action">\u2039 Back</span><span class="rd-action">Close</span></div>';
+    screen.innerHTML = `<div class="ui is-on"><div class="rd-topbar"><span class="rd-lockup"><img class="lockup__mark" src="img/mark.webp" width="28" height="28" alt=""><span class="rd-lockup__name">Fox One</span></span><span class="rd-status rd-status--ok">Linked</span></div><p class="rd-display">Fox One</p><span class="rd-section-label">Applications</span>${row(1, 'Sub-GHz')}${row(2, 'NFC', 1)}${row(3, '125 kHz RFID')}${row(4, 'Infrared')}${row(5, 'iButton')}${row(6, 'Zigbee / Thread')}${row(7, 'Files')}</div>`
+      + `<div class="ui">${bar}<p class="rd-display">NFC</p>${row(1, 'Read card', 1)}${row(2, 'Reader info')}</div>`
+      + `<div class="ui">${bar}<div class="ui__mid"><p class="rd-title">Hold a card to the back of the device</p><div class="rd-progress"></div></div></div>`
+      + `<div class="ui">${bar}<div class="ui__mid"><span class="rd-status rd-status--ok">Done</span><p class="rd-display">ISO 14443-A</p><span class="rd-mono">UID 04 A2 3B 91 5C 61 80</span><span class="rd-label rd-muted">Tap to continue</span></div></div>`;
+    const uis = $$('.ui', screen);
+    const show = {
+      on: false, k: 0, timer: 0,
+      live(on) { if (on === this.on) return; this.on = on; clearTimeout(this.timer); this.k = 0; this.put(); if (on) this.next(1700); },
+      put() { uis.forEach((u, i) => u.classList.toggle('is-on', i === this.k)); $$('.is-hit', screen).forEach((n) => n.classList.remove('is-hit')); },
+      next(ms) {
+        this.timer = setTimeout(() => {
+          const hit = $('.hit', uis[this.k]);
+          if (hit) hit.classList.add('is-hit');
+          this.timer = setTimeout(() => { this.k = (this.k + 1) % uis.length; this.put(); this.next([1900, 1300, 2300, 3400][this.k]); }, hit ? 240 : 0);
+        }, ms);
+      },
+    };
+
+    fetch('img/film/film.json').then((r) => (r.ok ? r.json() : Promise.reject())).then((found) => {
+      info = found;
+      const order = [];
+      for (const gap of [16, 8, 4, 2, 1]) for (let i = 0; i < info.n; i += gap) if (!order.includes(i)) order.push(i);
+      if (!order.includes(info.n - 1)) order.splice(1, 0, info.n - 1);
+      let next = 0;
+      const load = () => {
+        if (next >= order.length) return;
+        const i = order[next++], img = new Image();
+        const after = () => { shown = -1; run(); load(); };
+        img.src = `${dir}${String(i).padStart(3, '0')}.webp`;
+        frames[i] = img;
+        img.decode().then(() => { img.ok = true; after(); }, after);
+      };
+      for (let k = 0; k < 6; k++) load();
+      measure();
+    }).catch(() => {});
+    addEventListener('scroll', run, { passive: true });
+    addEventListener('resize', measure);
+  }
+
+  // ---- The screen upgrade: one card read, drawn twice. Left of the line as a 128 by 64 display would have to
+  //      show it, in one colour and coarse pixels; right of it as a phone does. The reader moves the line.
+  const wipe = $('#wipe');
+  if (wipe) {
+    const out = $('#wipe-canvas'), range = $('#wipe-range'), ctx = out.getContext('2d');
+    const W = out.width, H = out.height;
+    const sharp = el('canvas'), coarse = el('canvas');
+    // letters of 5 by 7 pixels, seven rows of two hex digits each
+    const FONT = { 'A': '0E11111F111111', 'B': '1E11111E11111E', 'C': '0E11101010110E', 'D': '1E11111111111E', 'E': '1F10101E10101F', 'I': '0E04040404040E', 'K': '11121418141211', 'N': '11191513111111', 'O': '0E11111111110E', 'S': '0F10100E01011E', 'U': '1111111111110E', '0': '0E11131519110E', '1': '040C040404040E', '2': '0E11010204081F', '3': '1F02040201110E', '4': '02060A121F0202', '5': '1F101E0101110E', '6': '0608101E11110E', '8': '0E11110E11110E', '9': '0E11110F01020C', '-': '0000001F000000', '<': '02040810080402' };
+    const type = (g, text, x, y) => [...text].forEach((ch, n) => { for (let r = 0; FONT[ch] && r < 7; r++) for (let b = 0; b < 5; b++) if (parseInt(FONT[ch].substr(r * 2, 2), 16) >> (4 - b) & 1) g.fillRect(x + n * 6 + b, y + r, 1, 1); });
+    const paint = (c, k) => {                              // the app's result screen, k pixels to one of its own
+      const g = c.getContext('2d'), t = (text, x, y, font, fill, track) => { g.font = font; g.fillStyle = fill; g.letterSpacing = `${track || 0}px`; g.fillText(text, x, y); };
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.fillStyle = '#0a0a09'; g.fillRect(0, 0, 402, 874);
+      t('\u2039 BACK', 24, 96, '500 13px "JetBrains Mono"', '#f2f1ec', 1.8); t('CLOSE', 318, 96, '500 13px "JetBrains Mono"', '#f2f1ec', 1.8);
+      g.fillStyle = '#2a2a27'; g.fillRect(0, 122, 402, 1);
+      if (mark.complete && mark.naturalWidth) g.drawImage(mark, 24, 196, 132, 132);
+      g.fillStyle = '#57a6ff'; g.beginPath(); g.arc(28, 424, 4, 0, 7); g.fill();
+      t('DONE', 42, 429, '500 13px "JetBrains Mono"', '#f2f1ec', 1.8);
+      t('ISO 14443-A', 22, 488, '400 45px "Archivo Expanded"', '#f2f1ec', -1.8);
+      const rows = [['UID', '04 A2 3B 91 5C 61 80'], ['ATQA', '00 44'], ['SAK', '00']];
+      rows.forEach(([a, b], i) => {
+        const y = 560 + i * 54;
+        g.fillStyle = '#2a2a27'; g.fillRect(24, y - 34, 354, 1);
+        t(a, 24, y, '500 13px "JetBrains Mono"', '#8e8d86', 1.8); t(b, 104, y, '400 18px "JetBrains Mono"', '#f2f1ec', 0);
+      });
+      t('TAP TO CONTINUE', 24, 742, '500 13px "JetBrains Mono"', '#8e8d86', 1.8);
+    };
+    const mark = new Image();
+    const build = () => {
+      sharp.width = W; sharp.height = H; paint(sharp, W / 402);
+      // the display stood on its end, 64 pixels wide, with the same read set for the pixels it has
+      const w = 64, h = Math.round(64 * H / W), g = coarse.getContext('2d');
+      coarse.width = w; coarse.height = h;
+      g.fillStyle = '#a8a79e'; g.fillRect(0, 0, w, h); g.fillStyle = '#161614';
+      type(g, '<BACK', 3, 12); g.fillRect(0, 22, w, 1);
+      if (mark.complete && mark.naturalWidth) {
+        const s = 30, m = el('canvas'); m.width = m.height = s;       // shades as dots, the way such a display draws a picture
+        const q = m.getContext('2d', { willReadFrequently: true }); q.drawImage(mark, 0, 0, s, s);
+        const d = q.getImageData(0, 0, s, s).data, dots = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        for (let k = 0; k < s * s; k++) {
+          const x = k % s, y = k / s | 0;
+          if (d[k * 4 + 3] > 110 && (255 - d[k * 4]) / 255 * 1.25 > (dots[(y % 4) * 4 + x % 4] + 0.5) / 16) g.fillRect(3 + x, 25 + y, 1, 1);
         }
-        say('ok', 'Linked to a phone');
-        await pause(2200);
       }
+      ['DONE', 'ISO14443-A', '', 'UID', '04 A2 3B', '91 5C 61', '80'].forEach((t, n) => type(g, t, 3, 60 + n * 10));
+      put();
     };
-    play();
-    document.addEventListener('motion-off', () => { bands.show('nfc'); lamp.set('status', true); say('led', 'NFC · Card read'); });
-  }
-
-  // ---- Bands: the five take turns on the face; a row picks one
-  const bandRows = $$('#band-rows [data-band]'), bandShot = $('#bands-shot');
-  if (bandRows.length && bandShot) {
-    const face = zones(bandShot), hint = $('#band-hint');
-    let at = -1, touched = false, turn = 0, seen = false;
-    const show = (k) => {
-      at = k;
-      bandRows.forEach((r, i) => { r.classList.toggle('is-on', i === k); r.setAttribute('aria-pressed', String(i === k)); });
-      face.show(k < 0 ? null : bandRows[k].dataset.band);
+    const put = () => {
+      const at = +range.value, x = W * at / 100;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sharp, 0, 0);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x, H); ctx.clip(); ctx.drawImage(coarse, 0, 0, W, H); ctx.restore();
+      wipe.style.setProperty('--at', at);
+      $('.wipe__tag--l', wipe).style.opacity = at > 34 ? 1 : 0;
+      $('.wipe__tag--r', wipe).style.opacity = at < 58 ? 1 : 0;
     };
-    const next = () => { clearTimeout(turn); if (touched || !seen || !moving()) return; show((at + 1) % bandRows.length); turn = setTimeout(next, 3400); };
-    bandRows.forEach((r, i) => {
-      r.setAttribute('aria-pressed', 'false');
-      r.addEventListener('click', () => { touched = true; clearTimeout(turn); show(i); });
-      r.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { touched = true; clearTimeout(turn); show(i); } });
-    });
-    if (hint) hint.hidden = false;
-    if ('IntersectionObserver' in window && moving()) {
-      show(-1);
-      new IntersectionObserver(([e]) => {
-        seen = e.isIntersecting;
-        if (seen && at < 0) decoded(bandShot).then(() => { turn = setTimeout(next, 500); });
-        else if (seen) { turn = setTimeout(next, 1800); }
-        else clearTimeout(turn);
-      }, { threshold: 0.35 }).observe(bandShot);
-    } else show(1);
-    document.addEventListener('motion-off', () => { clearTimeout(turn); if (at < 0) show(1); });
-  }
-
-  // ---- The scale: a band lights when its row is under the pointer or has the keyboard
-  const scale = $('#scale svg');
-  if (scale) {
-    const mark = (part, on) => {
-      for (const g of $$(`[data-part="${part}"]`, scale)) g.classList.toggle('is-on', on);
-      scale.classList.toggle('has-on', !!$('.is-on', scale));
+    // the same read on a display of 128 by 64, one pixel to a pixel
+    const small = () => {
+      const g = $('#small-screen').getContext('2d');
+      g.fillStyle = '#a8a79e'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#161614';
+      type(g, 'ISO14443-A', 4, 5); g.fillRect(0, 16, 128, 1);
+      type(g, 'UID', 4, 22); type(g, '04 A2 3B 91', 4, 33); type(g, '5C 61 80', 4, 43); type(g, 'OK', 112, 53);
     };
-    for (const row of $$('#app-rows [data-part]')) {
-      const part = row.dataset.part;
-      const on = (yes) => { row.classList.toggle('is-on', yes); mark(part, yes); };
-      row.addEventListener('pointerenter', () => on(true));
-      row.addEventListener('pointerleave', () => on(false));
+    mark.onload = build; mark.src = 'img/mark.webp';
+    const fonts = document.fonts && document.fonts.load ? Promise.all(['400 45px "Archivo Expanded"', '500 13px "JetBrains Mono"', '700 13px "JetBrains Mono"'].map((f) => document.fonts.load(f))) : Promise.resolve();
+    fonts.catch(() => {}).then(() => { build(); small(); });
+    let held = false;
+    range.addEventListener('input', () => { held = true; put(); });
+    range.addEventListener('pointerdown', () => { held = true; });
+    // it shows itself once: from all coarse to nearly all sharp
+    if (moving()) {
+      range.value = 100;
+      const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const t0 = performance.now() + 500;
+        const go = (now) => {
+          if (held) return;
+          const t = clamp((now - t0) / 2200), k = t * t * (3 - 2 * t);
+          range.value = 100 - 76 * k + 26 * clamp((now - t0 - 2300) / 900);
+          put();
+          if (now - t0 < 3300) requestAnimationFrame(go);
+        };
+        requestAnimationFrame(go);
+      }, { threshold: 0.55 });
+      io.observe(wipe);
     }
+  }
+
+  // ---- The five scenes: each picture comes up as its words arrive, and one line across the bottom draws what the
+  //      band sounds like. The line is an illustration of each kind of signal, not a recording.
+  const track = $('#scenes');
+  if (track && moving() && innerWidth >= 900) {
+    const scenes = $$('.scene', track), signal = $('#signal'), g = signal.getContext('2d');
+    const bit = (n) => ((Math.sin(n * 127.1) * 43758.5453) % 1 + 1) % 1 > 0.5;
+    const shape = {
+      subghz: (x) => { const n = Math.floor(x / 34), f = (x / 34) % 1; return n % 9 === 8 ? 0 : f < (bit(n % 9) ? 0.72 : 0.26) ? Math.sin(x * 1.5) : 0; },       // a carrier switched on and off
+      nfc: (x) => Math.sin(x * 0.55) * (bit(Math.floor(x / 26)) ? 1 : 0.62),                                                                                     // a carrier the card loads
+      rfid: (x) => { const n = Math.floor(x / 44); return ((x / 44) % 1 < 0.5) === bit(n) ? 0.8 : -0.8; },                                                      // Manchester code
+      infrared: (x) => { const n = Math.floor(x / 60), f = (x / 60) % 1; return f < 0.3 || (bit(n) && f < 0.16) ? (Math.floor(x / 3) % 2 ? 0.9 : 0) : 0; },       // bursts at 38 kHz
+      ble: (x) => (Math.sin(x * 0.31) + Math.sin(x * 0.53) + Math.sin(x * 1.07)) / 3 * (Math.floor(x / 150) % 3 ? 1 : 0.08),                                       // packets
+    };
+    let on = false, level = 0, now = 'subghz', w = 0, h = 0;
+    const fit = () => { const k = Math.min(2, devicePixelRatio); w = signal.offsetWidth; h = signal.offsetHeight; signal.width = w * k; signal.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); };
+    const line = (t) => {
+      if (!on || !moving()) return;
+      let best = 0;
+      for (const s of scenes) {
+        const r = s.getBoundingClientRect(), mid = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+        const v = clamp(1.7 - Math.abs(mid) * 2.5);
+        s.style.setProperty('--in', v.toFixed(3));
+        if (v > best) { best = v; if (now !== s.dataset.band) { now = s.dataset.band; level = 0; } }
+      }
+      level += (best - level) * 0.08;
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = '#57a6ff'; g.lineWidth = 1.25; g.beginPath();
+      for (let x = 0; x <= w; x += 1.5) { const edge = Math.min(1, x / 260, (w - x) / 260); g.lineTo(x, h / 2 - shape[now](x + t * 0.09) * h * 0.34 * level * edge); }
+      g.stroke();
+      requestAnimationFrame(line);
+    };
+    fit(); addEventListener('resize', fit);
+    new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(line); }, { rootMargin: '200px' }).observe(track);
   }
 
   // ---- Demo: a small stand-in for the device, in the page. It answers the phone's requests with the messages
@@ -549,14 +665,12 @@
   for (const n of $$('[data-draw]')) plot.observe(n);
 
   // Reading progress: a hairline along the nav rule
-  // The hero's picture leaves a little slower than its words: how far the hero has gone is --away
-  const nav = $('.site-nav'), heroBand = $('.hero');
+  const nav = $('.site-nav');
   let queued = false;
   const progress = () => {
     queued = false;
     const max = root.scrollHeight - window.innerHeight;
     nav.style.setProperty('--progress', max > 0 ? clamp(window.scrollY / max).toFixed(4) : '0');
-    if (heroBand) heroBand.style.setProperty('--away', clamp(window.scrollY / Math.max(1, heroBand.offsetHeight)).toFixed(4));
   };
   window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(progress); } }, { passive: true });
   progress();

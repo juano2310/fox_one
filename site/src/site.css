@@ -2,8 +2,7 @@
    Part 3. What this site adds to the Risso Design system.
    The page is one dark column of bands parted by hairline rules, like rissodesign.com, and it shows its
    product the way the Orchestrator and Tap Deck sites do: a picture of the device with nothing lit, and the
-   page lays over it what the device does. Fox One has no screen, so that is two lights and the five bands,
-   drawn in hairlines where their antennas are. Colour is used for one thing only: the two lights.
+   page lays over it what the device does. Colour is used for one thing only: the two lights.
    ========================================================================== */
 :root {
   /* the two lights of the board: D1 green, D2 orange */
@@ -73,26 +72,146 @@ html:not(.motion) .led { transition: none; }
 /* Without motion the rings stand still, three of them */
 html:not(.motion) .zone.is-on .zone__wave { opacity: calc(0.6 - var(--i) * 0.18); transform: scale(calc(0.34 + var(--i) * 0.3)); }
 
-/* ---------------------------------------------------------------- hero
-   The picture is drawn on the page's own ground and the words never lie on the device, so it carries no scrim.
-   Wide screens: the device at the right, the words at the lower left. Tall screens: the picture, then the words. */
-.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: max(70vh, min(100svh - var(--rd-topbar-height), 900px)); padding: var(--rd-space-7) var(--rd-space-5); overflow: hidden; }
-.hero__media { position: absolute; inset: 0; container-type: size; }
-.hero__shot { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }
-.hero__body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--rd-space-5); max-width: min(var(--rd-measure), 42vw); }
-.hero__body .rd-lead { max-width: 30em; }
+/* ---------------------------------------------------------------- the big words
+   One size above the system's display, for the page's few loud lines. */
+.mega { font-family: var(--font-display); font-weight: 400; font-size: clamp(44px, 7.6vw, 128px); line-height: 0.94; letter-spacing: -0.045em; text-wrap: balance; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--rd-space-3); padding-top: var(--rd-space-2); }
 .hero__actions .rd-button { min-width: 150px; }
-.hero__state { position: absolute; right: var(--rd-space-5); bottom: var(--rd-space-5); }
-@media (max-aspect-ratio: 1/1) {
-  .hero { min-height: 0; padding-top: 0; justify-content: flex-start; gap: var(--rd-space-6); }
-  .hero__media { position: relative; inset: auto; margin: 0 calc(-1 * var(--rd-space-5)); aspect-ratio: 9 / 8; }
-  /* the picture is as tall as its box, and slid so the device stands in the middle */
-  .hero__shot { right: auto; left: calc(50cqw - var(--device-x, 0.7) * 100cqh * 16 / 9); width: calc(100cqh * 16 / 9); }
-  .hero__body { max-width: var(--rd-measure); order: 2; }
-  .hero__state { position: static; order: 1; margin-top: calc(-1 * var(--rd-space-4)); }
+.foot-note { padding: var(--rd-space-6) var(--rd-space-5) 0; color: var(--rd-faint); font-size: 13px; max-width: 90ch; }
+.foot-note a, .also a { color: inherit; text-underline-offset: 3px; }
+sup { font-size: 0.65em; line-height: 0; color: var(--rd-faint); }
+
+/* ---------------------------------------------------------------- the film
+   A tall section with a stage that stays. How far the reader has scrolled is how far the film has run (site.js).
+   The phone's screen is not in the pictures: .film__screen is live, and is laid on it by the corners in film.json.
+   Without motion: the first picture, and the words under one another. */
+.film { position: relative; }
+.motion .film { height: 520svh; }
+.film__stage { position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+.motion .film__stage { position: sticky; top: 0; height: 100svh; margin-top: calc(-1 * var(--rd-topbar-height)); overflow: hidden; }
+.film__view { position: relative; aspect-ratio: 16 / 10; width: 100%; }
+.film__view picture, .film__poster { display: block; width: 100%; height: 100%; }
+.film__view canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.film__view.is-live canvas { opacity: 1; }
+.film__view :is(canvas, img), .scene__pic img { -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.motion .film__view { position: absolute; --vh: min(103svh, 68vw); height: var(--vh); width: calc(var(--vh) * 1.6); left: 70%; top: 52.5%; translate: -50% -50%; }
+.film__screen { position: absolute; left: 0; top: 0; width: 360px; height: 777px; border-radius: 43px; overflow: hidden; background: var(--rd-bg); transform-origin: 0 0; visibility: hidden; will-change: transform; }
+.film__words { position: relative; padding: 0 var(--rd-space-5) var(--rd-space-8); }
+.film__cap { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rd-space-5); max-width: min(60vw, 900px); }
+.film__cap .rd-lead { max-width: 25em; font-size: clamp(18px, 1.5vw, 22px); }
+.film__cap + .film__cap { margin-top: var(--rd-space-9); }
+.motion .film__words { position: absolute; inset: auto 0 0; }
+.motion .film__cap { position: absolute; left: var(--rd-space-5); bottom: var(--rd-space-9); margin: 0; visibility: hidden; opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity 420ms var(--ease), transform 620ms var(--ease), filter 420ms, visibility 0s 420ms; }
+.motion .film__cap.is-on { visibility: visible; opacity: 1; transform: none; filter: none; transition-delay: 120ms, 120ms, 120ms, 0s; }
+.motion .film__cap.is-past { transform: translateY(-28px); }
+.film__still { display: block; width: min(100vw - 2 * var(--rd-space-5), 1100px); }
+.film__still img { width: 100%; height: auto; }
+.motion .film__still { display: none; }
+.film__hint { display: none; position: absolute; left: 50%; bottom: var(--rd-space-5); translate: -50% 0; }
+.motion .film__hint { display: block; transition: opacity 300ms; }
+.film__hint::after { content: ""; display: block; width: 1px; height: 28px; margin: 8px auto 0; background: var(--rd-muted); transform-origin: top; animation: drip 2s var(--ease) infinite; }
+@keyframes drip { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); opacity: 1; } 100% { opacity: 0; } }
+.film__proto { position: absolute; right: var(--rd-space-5); bottom: var(--rd-space-5); }
+@media (max-aspect-ratio: 1/1), (max-width: 899px) {
+  .motion .film__view { --vh: min(66svh, 128vw); left: 50%; top: calc(var(--rd-topbar-height) + var(--vh) * 0.47); }
+  .film__cap { max-width: 100%; right: var(--rd-space-5); gap: var(--rd-space-4); }
+  .motion .film__cap { bottom: var(--rd-space-8); }
+  .mega { font-size: clamp(40px, 11.5vw, 88px); }
+  .film__hint { display: none !important; }
 }
-@media (min-width: 900px) and (min-aspect-ratio: 1/1) { .hero { padding-bottom: var(--rd-space-8); } .hero__state { bottom: var(--rd-space-8); } }
+/* what the phone shows in the film: the app's own parts, at the app's own size */
+.film__screen .ui { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 34px; opacity: 0; transition: opacity 260ms linear; }
+.film__screen .ui.is-on { opacity: 1; }
+.film__screen .ui > * { flex: none; }
+.film__screen .rd-display { font-size: 34px; letter-spacing: -1px; padding: 26px 22px 24px; }
+.film__screen .rd-topbar, .film__screen .rd-section-label, .film__screen .rd-index-row { padding-left: 22px; padding-right: 22px; }
+.film__screen .rd-index-row.is-hit { background: var(--rd-surface); }
+.film__screen .ui__mid { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 0 22px; }
+.film__screen .ui__mid .rd-display { padding: 0; }
+.film__screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, #ffffff12 0, #ffffff05 28%, transparent 28.2%); pointer-events: none; }
+
+/* the bands, once across the page */
+.ticker { border-block: var(--rd-hairline) solid var(--rd-line); overflow: hidden; }
+.ticker p { display: flex; justify-content: space-between; align-items: center; gap: var(--rd-space-5); padding: var(--rd-space-5); font-family: var(--font-display); font-size: clamp(15px, 2vw, 30px); letter-spacing: -0.02em; white-space: nowrap; }
+.ticker i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--rd-ok); }
+@media (max-width: 899px) { .ticker p { width: max-content; } .motion .ticker p { animation: drift 16s linear infinite alternate; } }
+@keyframes drift { to { transform: translateX(calc(100vw - 100%)); } }
+
+/* ---------------------------------------------------------------- the screen upgrade */
+.upgrade, .compare, .new { padding: clamp(96px, 13vw, 200px) 0 clamp(72px, 9vw, 140px); }
+.upgrade__head, .scenes__head { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--rd-space-6) var(--rd-space-5); align-items: end; padding: 0 var(--rd-space-5) clamp(48px, 6vw, 96px); }
+.upgrade__head .rd-lead, .scenes__head .rd-lead { max-width: 26em; font-size: clamp(18px, 1.5vw, 22px); }
+.upgrade__stage { --mm: clamp(2.6px, 0.3vw + 0.9px, 4.9px); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(24px, 6vw, 110px); align-items: center; padding: 0 var(--rd-space-5); }
+.small { justify-self: end; display: flex; flex-direction: column; gap: var(--rd-space-4); }
+.small canvas { width: calc(31.8 * var(--mm)); height: calc(15.9 * var(--mm)); image-rendering: pixelated; outline: var(--rd-hairline) solid var(--rd-line); outline-offset: 6px; }
+.small .rd-label { padding-top: 4px; line-height: 1.7; }
+.wipe { position: relative; width: calc(65.5 * var(--mm)); aspect-ratio: 1206 / 2622; border-radius: calc(8.6 * var(--mm)); overflow: hidden; outline: 5px solid #5b5a55; box-shadow: 0 0 0 6px #1c1c1a, 0 40px 140px -30px #57a6ff40; touch-action: pan-y; }
+.wipe canvas { display: block; width: 100%; height: 100%; }
+.wipe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.wipe:has(input:focus-visible) { outline-color: var(--rd-text); }
+.wipe__line { position: absolute; top: 0; bottom: 0; left: calc(var(--at, 50) * 1%); width: 2px; margin-left: -1px; background: var(--rd-text); pointer-events: none; }
+.wipe__line::after { content: "↔"; position: absolute; top: 74%; left: 50%; width: 44px; height: 44px; margin: -22px; display: grid; place-items: center; border-radius: 50%; background: var(--rd-text); color: var(--rd-bg); font: 500 17px/1 var(--font-mono); }
+.wipe__tag { position: absolute; bottom: 22px; pointer-events: none; transition: opacity 160ms; }
+.wipe__tag--l { left: 22px; color: #0a0a09; } .wipe__tag--r { right: 22px; }
+.upgrade__facts { display: flex; flex-direction: column; gap: var(--rd-space-7); max-width: 21em; }
+.figure { font-family: var(--font-display); font-size: clamp(26px, 2.5vw, 40px); letter-spacing: -0.035em; line-height: 1.05; }
+.upgrade__facts dd, .new__grid p { margin-top: var(--rd-space-2); color: var(--rd-muted); font-size: 16px; }
+@media (max-width: 899px) {
+  .upgrade__head, .scenes__head { grid-template-columns: minmax(0, 1fr); }
+  .upgrade__stage { --mm: min(3.9px, 1.05vw); grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--rd-space-7); }
+  .small { justify-self: center; flex-direction: row; align-items: center; gap: var(--rd-space-5); order: 1; } .upgrade__facts { order: 2; width: 100%; max-width: none; }
+}
+
+/* ---------------------------------------------------------------- the five scenes: the picture stays, the words pass */
+.scenes { border-top: var(--rd-hairline) solid var(--rd-line); padding-top: clamp(96px, 13vw, 200px); }
+.scene { position: relative; display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); align-items: center; }
+.scene__pic img { width: 100%; height: auto; }
+.scene__text { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--rd-space-5); padding: var(--rd-space-7) var(--rd-space-5); }
+.scene__text .rd-display { font-size: clamp(38px, 4.8vw, 84px); letter-spacing: -0.04em; line-height: 0.98; }
+.scene__text .rd-lead { max-width: 24em; font-size: clamp(18px, 1.4vw, 21px); }
+.scene__freq { font-family: var(--font-mono); font-size: 15px; color: var(--rd-ok); }
+.scenes__track { position: relative; }
+.scenes__signal { display: none; }
+@media (min-width: 900px) {
+  .motion .scenes__signal { display: block; position: sticky; top: calc(100svh - 168px); height: 120px; width: 100%; margin-bottom: -120px; z-index: 1; pointer-events: none; }
+  .motion .scene { min-height: 118svh; }
+  .motion .scene__pic { position: sticky; top: calc(50svh - 21.75vw + 20px); align-self: start; }
+  .motion .scene__pic img { opacity: clamp(0, var(--in, 0), 1); transform: translateY(calc((1 - var(--in, 0)) * 60px)) scale(calc(0.94 + 0.06 * var(--in, 0))); }
+  .motion .scene__text { opacity: var(--in, 0); }
+}
+@media (max-width: 899px) { .scene { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--rd-space-7); } .scene__text { padding-top: 0; } }
+.also { padding: var(--rd-space-8) var(--rd-space-5) clamp(72px, 9vw, 140px); }
+.also p { max-width: 34em; font-size: clamp(20px, 2vw, 30px); line-height: 1.3; letter-spacing: -0.02em; color: var(--rd-muted); }
+.also b { font-weight: 400; color: var(--rd-text); }
+
+/* ---------------------------------------------------------------- Fox One and Flipper Zero */
+.new { overflow-x: clip; }
+.compare, .new { border-top: var(--rd-hairline) solid var(--rd-line); }
+.versus { width: 100%; border-collapse: collapse; text-align: left; }
+.versus :is(th, td) { padding: var(--rd-space-4) var(--rd-space-5); border-bottom: var(--rd-hairline) solid var(--rd-line); vertical-align: baseline; font-weight: 400; width: 38%; }
+.versus :is(th, td):first-child { width: 24%; }
+.versus thead th { font-family: var(--font-display); font-size: clamp(20px, 2.4vw, 36px); letter-spacing: -0.03em; }
+.versus tbody th[scope="row"] { color: var(--rd-muted); }
+.versus td { font-size: clamp(15px, 1.35vw, 20px); letter-spacing: -0.01em; }
+.versus .is-ours td:last-child, .versus .is-theirs td:nth-child(2) { color: var(--rd-faint); }
+.versus__part th { padding-top: var(--rd-space-7); font: 500 11px/1.3 var(--font-mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--rd-muted); }
+@media (max-width: 599px) { .versus :is(th, td) { padding: var(--rd-space-3) var(--rd-space-2); font-size: 14px; } .versus :is(th, td):first-child { padding-left: var(--rd-space-5); } }
+
+/* ---------------------------------------------------------------- what is new */
+.new__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: var(--rd-hairline) solid var(--rd-line); }
+.new__grid li { padding: var(--rd-space-6) var(--rd-space-5) var(--rd-space-8); border-bottom: var(--rd-hairline) solid var(--rd-line); border-right: var(--rd-hairline) solid var(--rd-line); margin-right: -1px; }
+.new__grid p { max-width: 26em; }
+@media (max-width: 899px) { .new__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .new__grid { grid-template-columns: minmax(0, 1fr); } .new__grid li { padding-bottom: var(--rd-space-6); } }
+
+/* ---------------------------------------------------------------- the last word */
+.final { position: relative; border-top: var(--rd-hairline) solid var(--rd-line); overflow: hidden; }
+.final img { width: 100%; height: auto; }
+.final__words { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rd-space-5); padding: 0 var(--rd-space-5) var(--rd-space-9); }
+.final__words .rd-lead { max-width: 24em; }
+@media (max-width: 899px) { .final img { aspect-ratio: 1; object-fit: cover; } }
+@media (min-width: 900px) { .final { min-height: 100svh; display: flex; align-items: flex-end; } .final picture { position: absolute; left: 68%; top: 50%; width: calc(min(120svh, 72vw) * 1.6); translate: -50% -50%; } .final__words { position: relative; padding-bottom: var(--rd-space-9); } }
+#wingman .rd-band__head { max-width: none; }
 
 /* ---------------------------------------------------------------- feature band: words at the left, a picture at the right */
 .feature { display: grid; grid-template-columns: 2fr 3fr; gap: var(--rd-space-5); align-items: stretch; padding: var(--rd-space-7) var(--rd-space-5); border-top: var(--rd-hairline) solid var(--rd-line); }
@@ -103,7 +222,7 @@ html:not(.motion) .zone.is-on .zone__wave { opacity: calc(0.6 - var(--i) * 0.18)
 .feature > .shot { align-self: center; min-width: 0; }
 @media (min-width: 900px) {
   .feature { padding-top: 72px; padding-bottom: 72px; gap: 48px; }
-  .feature .rd-display { font-size: clamp(40px, 3.7vw, 60px); letter-spacing: -0.03em; }
+  .feature .feature__text .rd-display { font-size: clamp(44px, 5vw, 88px); letter-spacing: -0.045em; line-height: 0.96; }
 }
 @media (max-width: 719px) { .feature { grid-template-columns: minmax(0, 1fr); } }
 
@@ -181,29 +300,6 @@ html:not(.motion) .rd-progress::after { animation: none; width: 100%; }
 .link__note { padding-top: var(--rd-space-4); white-space: normal; }
 @media (max-width: 1099px) { .link__stage { grid-template-columns: minmax(0, 1fr); } .link__device, .link__air { display: none; } .phone { width: 100%; max-width: 420px; } }
 @media (max-width: 559px) { .wire li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
-
-/* ---------------------------------------------------------------- the bands: the face from above, and the rows that pick a band */
-.bands__rows .rd-index-row { padding-left: 0; padding-right: 0; transition: background-color 160ms, padding 160ms var(--ease); }
-.bands__rows .rd-index-row.is-on { background: var(--rd-surface); padding-left: var(--rd-space-3); }
-.bands__rows .rd-index-row.is-on .rd-index-row__num { color: var(--rd-text); }
-.bands__shot { width: min(100%, (100svh - var(--rd-topbar-height) - 168px) * 0.75); justify-self: center; }
-/* the rings run past the picture, not past the band */
-.bands { overflow: clip; }
-
-/* ---------------------------------------------------------------- the scale: a plate and the rows it explains */
-.scale { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--rd-space-6) var(--rd-space-5); padding: var(--rd-space-6) var(--rd-space-5) 0; align-items: start; }
-.scale__plate { max-width: 520px; width: 100%; }
-.scale__plate svg { display: block; width: 100%; height: auto; }
-.scale__rows .fact { grid-template-columns: 44px minmax(0, 2fr) minmax(0, 3fr); padding-left: 0; padding-right: 0; transition: background-color 160ms, padding 160ms var(--ease); }
-.scale__rows .fact.is-on { background: var(--rd-surface); padding-left: var(--rd-space-3); }
-/* The name line of a two-line callout */
-.rd-draw .is-name { fill: var(--rd-text); }
-.rd-draw [data-part] :is(path, circle, text) { transition: stroke 160ms, fill 160ms; }
-.rd-draw [data-part].is-on .is-2 { stroke: var(--rd-text); }
-.rd-draw [data-part].is-on text { fill: var(--rd-text); }
-.rd-draw.has-on [data-part]:not(.is-on) :is(path, circle) { stroke: var(--rd-muted); }
-.rd-draw.has-on [data-part]:not(.is-on) .is-name { fill: var(--rd-muted); }
-@media (max-width: 899px) { .scale { grid-template-columns: minmax(0, 1fr); } .scale__rows .fact { grid-template-columns: 44px minmax(0, 1fr); } }
 
 /* ---------------------------------------------------------------- Wingman: an order, step by step, and its three rules */
 .order .fact { grid-template-columns: 88px minmax(0, 2fr) minmax(0, 3fr); }
@@ -333,9 +429,6 @@ html:not(.motion) .rd-progress::after { animation: none; width: 100%; }
 /* The picture of a band comes up with it */
 .motion .feature > .shot, .motion .feature > .link, .motion .apart__stage { opacity: 0; transition: opacity 900ms var(--ease); }
 .motion .feature.is-in > .shot, .motion .feature.is-in > .link, .motion .feature.is-in > .apart__stage { opacity: 1; }
-/* The hero's picture leaves a little slower than the page, and its words let go first */
-.motion .hero__shot { transform: translate3d(0, calc(var(--away, 0) * 7%), 0); }
-.motion .hero__body, .motion .hero__state { opacity: calc(1 - var(--away, 0) * 1.5); }
 /* Reading progress along the nav rule */
 .motion .site-nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--rd-hairline); background: var(--rd-text); transform: scaleX(var(--progress, 0)); transform-origin: left center; }
 @media print { .motion [data-reveal], .motion [data-draw] .rd-draw *, .motion [data-draw] .rd-plate__cap, .motion .feature > .shot, .motion .feature > .link, .motion .apart__stage { opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } }

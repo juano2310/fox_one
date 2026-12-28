@@ -5,11 +5,9 @@ https://juano2310.github.io/fox_one/ is the project's site: one page, the firmwa
 `site/build.py` and publishes it when a push to `main` changes the site (anything in `site/` but its `tools/`
 and this file), after a release, or by hand: Actions > Pages > Run workflow.
 
-It is written in the Risso Design system (the tokens and components of
-[rissodesign.com](https://rissodesign.com/)) and shows the product the way the
-[Orchestrator](https://juano2310.github.io/Orchestrator/) and [Tap Deck](https://juano2310.github.io/tap_deck/)
-sites do: a picture of the device with nothing lit, and the page lays over it what the device does. Fox One has
-no screen, so that is its two lights and its five bands, drawn in hairlines where their antennas are.
+It is written in the Risso Design system (the tokens and components of [rissodesign.com](https://rissodesign.com/)),
+with one size of type above the system's own for the few loud lines (`.mega`). It opens with a film that plays as
+the reader scrolls: Fox One turns, snaps to the back of a phone, and the phone turns round to show the app.
 
     index.html, 404.html     the pages. {{SITE_URL}} and {{BASE}} are filled in by build.py
     site.js                  the page's script (no libraries)
@@ -19,7 +17,9 @@ no screen, so that is its two lights and its five bands, drawn in hairlines wher
     src/rd-bundle.css        the Risso Design components, as they stand. Not edited here
     src/site.css             what this site adds
     fonts/                   Archivo, Archivo Expanded and JetBrains Mono (SIL Open Font License)
-    img/                     the pictures, the light layers and the two drawings
+    img/                     the pictures, the light layers and the copper drawing
+    img/film/                the opening film: 72 frames at two widths, and film.json with the corners of the
+                             phone's screen in each frame
     shots.json               where each light and the face lie in each picture (written by tools/post.py)
     build.py                 joins the stylesheet, fills in the address, checks every file is there, writes _site/
     tools/                   how the pictures and drawings are made (below)
@@ -43,14 +43,14 @@ Python 3 only, no packages. `_site/` is build output and is not committed.
 |---|---|
 | Words, sections, links | `site/index.html` |
 | How the site's own parts look, and all motion | `site/src/site.css` |
-| What the hero, the demo, the bands and the scrolling do | `site/site.js` |
+| What the film, the slider, the demo, the bands and the scrolling do | `site/site.js` |
 | Colours, type, spacing, the shared components | In the Risso Design project, then copy `rd-tokens.css` and `rd-bundle.css` here |
 | The colours of the two lights | `--led-status` and `--led-charge` at the top of `site/src/site.css` |
-| Where a band is drawn on the face | `BANDS` in `site/tools/page.py`, then run it |
+| When a line of the film shows | `data-from` and `data-to` on it in `site/index.html`, as fractions of the film |
 | The pictures | `site/tools/` (below) |
 
 Between `<!-- gen:name -->` and `<!-- /gen:name -->` the page holds what follows from the pictures (the light
-layers, the bands drawn over the face, the frequency scale, the layers of the device taken apart).
+layers of the demo's device, the layers of the device taken apart).
 `tools/page.py` writes those parts; do not edit them by hand.
 
 The demo is a stand-in for the device in the page. It speaks the messages of `docs/PROTOCOL.md` and mirrors
@@ -74,36 +74,41 @@ a white picture with its light as the alpha channel; the page uses it as a mask,
 the picture. The page then blinks the status light as the firmware's notification service does: once for
 200 ms when something worked, three times for 80 ms when it did not.
 
-The bands are not in the pictures. `tools/page.py` knows where each antenna is on the face, in millimetres, and
-where the four corners of the face fall in each picture (`shots.json`), and projects the outlines and the
-rings into the picture's own pixels.
+The film is `tools/film.py`: Fox One, a plain phone that is nobody's in particular, and one move in `pose()`. The
+phone's screen is left black. For each frame the renderer writes down where its four corners fall, and the page
+lays live HTML on them, so what the phone shows is text and not pixels. `tools/objects.py` renders the five
+scenes, one everyday object for each band. Both are denoised by Cycles itself, and `tools/film_post.py` puts them
+on the page's own ground, so no picture has an edge.
 
 The device taken apart is six pictures, one whole and one per layer, rendered without perspective. Taking it
 apart then only slides each layer along one line, which the page does with a spring for each layer.
 
-The two line drawings are written by `tools/drawings.py`: `img/bands.svg`, the five bands on one frequency
-scale, and `img/copper.svg`, the traces of the board, each joined into one stroke so the page can let it plot
-itself.
+The line drawing `img/copper.svg` is written by `tools/drawings.py`: the traces of the board, each joined into one
+stroke so the page can let it plot itself.
 
 The board's EAGLE file is not kept in this repository. `textures.py` and `drawings.py` read it from
 `hardware/board/phone_flipper.brd`, or from wherever `FOX_ONE_BRD` points. Without it they leave the board's
 texture and `copper.svg` as they are.
 
-    pip install bpy trimesh numpy opencv-python pillow OpenEXR oidn fonttools brotli cairocffi
+    pip install bpy trimesh mapbox_earcut numpy opencv-python pillow OpenEXR oidn fonttools brotli cairocffi
 
     python hardware/case/src/fox_case.py       # the case, as meshes           -> hardware/case/src/build
     python hardware/case/src/uv_art.py         # the face artwork              -> hardware/case/uv
     python site/tools/textures.py              # face and board artwork        -> site/tools/work/tex
-    python site/tools/scene.py hero            # also: top, back
+    python site/tools/scene.py top
     python site/tools/scene.py apart --explode 0 --nofloor --film --tag _0
     python site/tools/scene.py apart --only shell --nofloor --film --tag _shell      # and board, cell, plate, ring
     python site/tools/post.py site             # the pictures and the layers   -> site/img, site/shots.json
-    python site/tools/post.py og               # the picture a link shows      -> site/img/og.jpg
-    python site/tools/drawings.py              # the two drawings              -> site/img
+    python site/tools/film.py --samples 52     # the film, about an hour. --resume carries on
+    python site/tools/objects.py --samples 110 # the five scenes
+    python site/tools/film_post.py             # the film's frames             -> site/img/film
+    python site/tools/film_post.py objects     # the five scenes               -> site/img/with-*
+    python site/tools/film_post.py stills      # the snapped pair, the link's picture -> site/img/pair-*, og.jpg
+    python site/tools/drawings.py              # the copper drawing            -> site/img
     python site/tools/page.py                  # writes the generated parts of index.html
 
 `scene.py <shot> --preview` renders small and fast, and `post.py preview <shot>` writes it out to look at.
-A full set takes about an hour on two cores. `site/tools/work/` is not committed.
+A full set takes about two hours on two cores. `site/tools/work/` is not committed.
 
 `post.py` denoises with the `oidn` package. Its library does not load beside `bpy`, which is why rendering and
 the rest are two scripts. If Python cannot find `libtbb.so.12`, link the package's `libtbb.so.12.5` under that
@@ -111,23 +116,30 @@ name in a folder of its own and run `post.py` with `LD_LIBRARY_PATH` set to that
 
 After a change to the case, the face or the board, run all of it again: the pictures follow the files.
 
+## The comparison
+
+The figures for Flipper Zero come from https://flipper.net/pages/flipper-zero and the phone's from
+https://www.apple.com/iphone-17/specs/, both read in December 2026. 2622 x 1206 is 3,162,132 pixels and 128 x 64 is
+8,192: 386 times. Keep the second half of the table, what Flipper Zero does better, as honest as the first.
+
 ## Motion
 
 All of it sits under `html.motion`, which the page sets only where motion can run and is welcome. Without
 script, or with reduced motion asked for, the page is complete and still: text is in place, the drawings are
-drawn, one band stands on the face with its light on, and the device shows taken apart with a button to put
+drawn, the film is its first picture and the snapped pair, and the device shows taken apart with a button to put
 it together.
 
 - Text rises 14 px and fades in as it enters; a band's rule draws from the left; the drawings plot themselves.
 - A hairline along the nav follows how far the page has been read, and the nav marks the section on screen.
-- Hero: Fox One links to a phone, then works through its five bands. Each band's antenna is outlined on the
-  face and rings leave from it; when a read is done the status light blinks once. It rests when it is out of
-  sight or the tab is hidden.
+- Film: how far the section has been scrolled is how far it has run. Frames load coarse first (every sixteenth,
+  then every eighth), so it can be scrubbed at once. Screens under 900 px get the smaller set. At the end the phone
+  opens NFC and reads a card, over and over.
+- Screen: the slider moves once by itself, from all coarse to nearly all sharp, and rests in the middle.
+- Bands: each scene's picture comes up as its words arrive, and one line along the bottom draws the kind of signal
+  the band carries. The line is an illustration, not a recording.
 - Demo: every row and button on the phone is a request to the device, in the messages of the protocol. A dot
   crosses the line between them for each message, and the device's light blinks when the firmware would
   blink it.
-- Bands: the five take turns on the face; a row picks one.
-- Applications: a band on the scale lights when its row is under the pointer.
 - Wingman: the steps of the order arrive one after the other.
 - Hardware: when it comes into view the device springs apart, layer after layer, and shows each layer once.
   The pointer over the stack, or a row, picks a layer; a click puts the device together. It takes no extra

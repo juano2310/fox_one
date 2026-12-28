@@ -2,7 +2,6 @@
 
     python site/tools/post.py preview <name>      # site/tools/work/render/<name>_*.png, to look at
     python site/tools/post.py site [shot ...]     # site/img/*, site/shots.json
-    python site/tools/post.py og                  # site/img/og.jpg, the picture a link to the site shows
 
 The denoiser is Open Image Denoise through the `oidn` package. If Python cannot load it, run this script with
 LD_LIBRARY_PATH set to a folder that holds the package's libtbb under the name libtbb.so.12.
@@ -242,38 +241,6 @@ def sprites(width=1100, white=0.86):
     return info
 
 
-def og():
-    """The picture a link to the site shows: the device with its light on, the name and the line."""
-    from PIL import ImageDraw, ImageFont
-    lay = layers('hero')
-    lit = to_img(composite(lay, {'status': STATUS, 'charge': None}))
-    W, H = 1200, 630
-    im = Image.new('RGB', (W, H), tuple(int(v * 255 + 0.5) for v in PAGE))
-    k = 740 / lit.height
-    small = lit.resize((round(lit.width * k), 740), Image.LANCZOS)
-    im.paste(small, (W - small.width + 30, -62))
-    d = ImageDraw.Draw(im)
-    ink, muted = (242, 241, 236), (142, 141, 134)
-
-    def font(name, size, weight):
-        f = ImageFont.truetype(ttf(name), size)
-        f.set_variation_by_axes([weight])
-        return f
-
-    def tracked(x, y, text, f, fill, track):
-        for ch in text:
-            d.text((x, y), ch, font=f, fill=fill)
-            x += f.getlength(ch) + track
-        return x
-    tracked(56, 54, 'FOX ONE', font('ArchivoExpanded-Variable', 19, 650), ink, 3.8)
-    tracked(56, 372, 'POCKET RADIO TOOL', font('JetBrainsMono-Variable', 14, 500), muted, 2.0)
-    big = font('ArchivoExpanded-Variable', 62, 400)
-    d.text((53, 404), 'Five bands.', font=big, fill=ink)
-    d.text((53, 470), 'No screen.', font=big, fill=ink)
-    im.save(os.path.join(IMG, 'og.jpg'), quality=88, optimize=True, progressive=True)
-    print('og.jpg', os.path.getsize(os.path.join(IMG, 'og.jpg')))
-
-
 if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'preview':
@@ -306,5 +273,3 @@ if __name__ == '__main__':
             shots['apart'] = sprites()
         json.dump(shots, open(path, 'w'), indent=1)
         print('site pictures written:', ', '.join(which))
-    elif cmd == 'og':
-        og()
