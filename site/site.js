@@ -238,11 +238,10 @@
     }
   }
 
-  // ---- The five scenes: each picture comes up as its words arrive, and one line across the bottom draws what the
-  //      band sounds like. The line is an illustration of each kind of signal, not a recording.
+  // ---- The five scenes: under each one's words, a line draws the kind of signal the band carries. It is an
+  //      illustration, not a recording. Only the lines on screen run.
   const track = $('#scenes');
-  if (track && moving() && innerWidth >= 900) {
-    const scenes = $$('.scene', track), signal = $('#signal'), g = signal.getContext('2d');
+  if (track && moving()) {
     const bit = (n) => ((Math.sin(n * 127.1) * 43758.5453) % 1 + 1) % 1 > 0.5;
     const shape = {
       subghz: (x) => { const n = Math.floor(x / 34), f = (x / 34) % 1; return n % 9 === 8 ? 0 : f < (bit(n % 9) ? 0.72 : 0.26) ? Math.sin(x * 1.5) : 0; },       // a carrier switched on and off
@@ -251,26 +250,29 @@
       infrared: (x) => { const n = Math.floor(x / 60), f = (x / 60) % 1; return f < 0.3 || (bit(n) && f < 0.16) ? (Math.floor(x / 3) % 2 ? 0.9 : 0) : 0; },       // bursts at 38 kHz
       ble: (x) => (Math.sin(x * 0.31) + Math.sin(x * 0.53) + Math.sin(x * 1.07)) / 3 * (Math.floor(x / 150) % 3 ? 1 : 0.08),                                       // packets
     };
-    let on = false, level = 0, now = 'subghz', w = 0, h = 0;
-    const fit = () => { const k = Math.min(2, devicePixelRatio); w = signal.offsetWidth; h = signal.offsetHeight; signal.width = w * k; signal.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); };
-    const line = (t) => {
-      if (!on || !moving()) return;
-      let best = 0;
-      for (const s of scenes) {
-        const r = s.getBoundingClientRect(), mid = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
-        const v = clamp(1.7 - Math.abs(mid) * 2.5);
-        s.style.setProperty('--in', v.toFixed(3));
-        if (v > best) { best = v; if (now !== s.dataset.band) { now = s.dataset.band; level = 0; } }
+    const lines = $$('.scene', track).map((s) => ({ s, c: $('.scene__signal', s), of: shape[s.dataset.band], on: false, level: 0 }));
+    let raf = 0;
+    const fit = () => { for (const l of lines) { const k = Math.min(2, devicePixelRatio); l.w = l.c.offsetWidth; l.h = l.c.offsetHeight; l.c.width = l.w * k; l.c.height = l.h * k; l.g = l.c.getContext('2d'); l.g.setTransform(k, 0, 0, k, 0, 0); } };
+    const draw = (t) => {
+      raf = 0;
+      if (!moving()) return;
+      for (const l of lines) {
+        if (!l.on) continue;
+        const { g, w, h } = l;
+        l.level += (1 - l.level) * 0.05;
+        g.clearRect(0, 0, w, h);
+        g.strokeStyle = '#57a6ff'; g.lineWidth = 1.25; g.beginPath();
+        for (let x = 0; x <= w; x += 1.5) { const edge = Math.min(1, x / 60, (w - x) / 60); g.lineTo(x, h / 2 - l.of(x + t * 0.07) * h * 0.42 * l.level * edge); }
+        g.stroke();
       }
-      level += (best - level) * 0.08;
-      g.clearRect(0, 0, w, h);
-      g.strokeStyle = '#57a6ff'; g.lineWidth = 1.25; g.beginPath();
-      for (let x = 0; x <= w; x += 1.5) { const edge = Math.min(1, x / 260, (w - x) / 260); g.lineTo(x, h / 2 - shape[now](x + t * 0.09) * h * 0.34 * level * edge); }
-      g.stroke();
-      requestAnimationFrame(line);
+      if (lines.some((l) => l.on)) raf = requestAnimationFrame(draw);
     };
     fit(); addEventListener('resize', fit);
-    new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(line); }, { rootMargin: '200px' }).observe(track);
+    const io = new IntersectionObserver((seen) => {
+      for (const e of seen) { const l = lines.find((k) => k.s === e.target); l.on = e.isIntersecting; if (!l.on) l.level = 0; }
+      if (!raf) raf = requestAnimationFrame(draw);
+    });
+    for (const l of lines) io.observe(l.s);
   }
 
   // ---- Demo: a small stand-in for the device, in the page. It answers the phone's requests with the messages
