@@ -3,7 +3,7 @@
 Writes site/img/film/<width>/000.webp ... and film.json (the size, the count, the screen's corners in each frame).
 Every frame stands on the page's own ground, so the film has no edge.
 
-objects  work/objects/<band>.exr to img/with-<band>-<width>.webp and .avif
+objects  work/objects/<band>.exr to img/with-<band>-1x and -2x, .webp and .avif, cropped to the scene
 stills   the snapped pair for the end of the page (img/pair-*) and the share picture (img/og.jpg)"""
 import glob, json, os, sys
 import numpy as np
@@ -39,9 +39,19 @@ def save(im, name, widths):
 
 
 def objects():
+    """Each scene cropped to what is in it, so the page can set it right beside its words. Writes <band>-2x and -1x."""
     for f in sorted(glob.glob(os.path.join(WORK, 'objects', '*.exr'))):
         im = frame(f)
-        save(im, 'with-' + os.path.basename(f)[:-4], (800, im.width) if im.width > 800 else (im.width,))
+        a = np.asarray(im, np.int16)
+        ys, xs = np.where(np.abs(a - a[0, 0]).max(-1) > 10)
+        pad = round(im.width * 0.012)
+        im = im.crop((max(0, xs.min() - pad), max(0, ys.min() - pad), min(im.width, xs.max() + pad), min(im.height, ys.max() + pad)))
+        name = os.path.join(IMG, 'with-' + os.path.basename(f)[:-4])
+        for tag, k in (('2x', 1), ('1x', 0.5)):
+            small = im if k == 1 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            small.save(f'{name}-{tag}.webp', quality=82, method=6)
+            small.save(f'{name}-{tag}.avif', quality=62, speed=4)
+        print(os.path.basename(name), im.size)
 
 
 def stills(n=40):

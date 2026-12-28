@@ -102,7 +102,7 @@ texture and `copper.svg` as they are.
     python site/tools/film.py --samples 52     # the film, about an hour. --resume carries on
     python site/tools/objects.py --samples 110 # the five scenes
     python site/tools/film_post.py             # the film's frames             -> site/img/film
-    python site/tools/film_post.py objects     # the five scenes               -> site/img/with-*
+    python site/tools/film_post.py objects     # the five scenes, cropped      -> site/img/with-*
     python site/tools/film_post.py stills      # the snapped pair, the link's picture -> site/img/pair-*, og.jpg
     python site/tools/drawings.py              # the copper drawing            -> site/img
     python site/tools/page.py                  # writes the generated parts of index.html
@@ -135,8 +135,8 @@ it together.
   then every eighth), so it can be scrubbed at once. Screens under 900 px get the smaller set. At the end the phone
   opens NFC and reads a card, over and over.
 - Screen: the slider moves once by itself, from all coarse to nearly all sharp, and rests in the middle.
-- Bands: each scene's picture comes up as its words arrive, and one line along the bottom draws the kind of signal
-  the band carries. The line is an illustration, not a recording.
+- Bands: under each scene's words a line draws the kind of signal the band carries. The line is an illustration,
+  not a recording.
 - Demo: every row and button on the phone is a request to the device, in the messages of the protocol. A dot
   crosses the line between them for each message, and the device's light blinks when the firmware would
   blink it.
